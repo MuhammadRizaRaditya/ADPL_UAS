@@ -1,0 +1,79 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+title Sequence Diagram - Pengajuan Cuti Karyawan (FR-02)
+autonumber
+actor "Karyawan" as KRY
+boundary "HalamanPengajuanCuti" as UI
+control "PengajuanController" as C
+entity "JenisCuti" as J
+entity "PengajuanCuti" as PC
+entity "LampiranDokumen" as L
+entity "SaldoCuti" as S
+entity "Divisi" as D
+database "Database" as DB
+
+KRY -> UI : buka form pengajuan
+UI -> C : tampilFormPengajuan(idKaryawan)
+activate C
+C -> J ++ : getDaftarAktif()
+J -> DB ++ : SELECT jenis_cuti aktif
+DB --> J -- : daftarJenis
+J --> C -- : List<JenisCuti>
+C --> UI : form, jenis cuti, dan saldo
+deactivate C
+
+KRY -> UI : isi jenis, tanggal, alasan, (lampiran) lalu Kirim
+UI -> C : ajukanCuti(idKaryawan, idJenis, tglMulai, tglSelesai, alasan, lampiran)
+activate C
+C -> PC ++ : validasiTanggal()
+PC --> C -- : tanggalValid
+
+alt tanggal tidak valid
+  C --> UI : pesan tanggal tidak valid
+else tanggal valid
+  C -> PC ++ : hitungJumlahHari()
+  PC --> C -- : jumlahHari
+  C -> J ++ : isWajibLampiran()
+  J --> C -- : wajibLampiran
+  opt wajibLampiran = true
+    C -> L ++ : validasiFormat()
+    L --> C -- : lampiranValid
+  end
+  alt wajib lampiran dan lampiran tidak valid
+    C --> UI : pesan lampiran wajib / tidak sesuai
+  else lampiran memenuhi syarat
+    C -> J ++ : isMemotongSaldo()
+    J --> C -- : memotongSaldo
+    opt memotongSaldo = true
+      C -> S ++ : cekCukup(jumlahHari)
+      S --> C -- : saldoCukup
+    end
+    alt memotong saldo dan saldo tidak cukup
+      C --> UI : pesan saldo tidak mencukupi
+    else saldo cukup atau tidak dipotong
+      C -> D ++ : cekKetersediaanPersonel(tglMulai, tglSelesai)
+      D --> C -- : personelCukup
+      C -> PC ++ : simpan()
+      PC -> DB ++ : INSERT pengajuan (status DIAJUKAN)
+      DB --> PC -- : idPengajuan
+      PC --> C -- : berhasil
+      opt lampiran disertakan
+        C -> L ++ : simpan()
+        L -> DB ++ : INSERT lampiran
+        DB --> L -- : ok
+        L --> C -- : ok
+      end
+      opt memotongSaldo = true
+        C -> S ++ : tambahDalamProses(jumlahHari)
+        S -> DB ++ : UPDATE saldo dalamProses
+        DB --> S -- : ok
+        S --> C -- : ok
+      end
+      C --> UI : konfirmasi sukses (+ peringatan jika personelCukup = false)
+    end
+  end
+end
+deactivate C
+UI --> KRY : tampilkan hasil
+@enduml

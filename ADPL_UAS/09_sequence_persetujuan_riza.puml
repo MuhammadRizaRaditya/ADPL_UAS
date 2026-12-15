@@ -1,0 +1,88 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+title Sequence Diagram - Persetujuan/Penolakan Cuti (FR-03)
+autonumber
+actor "Pemroses (Atasan / Admin HRD)" as P
+boundary "HalamanPersetujuan" as UI
+control "PersetujuanController" as C
+entity "PengajuanCuti" as PC
+entity "PersetujuanCuti" as PS
+entity "SaldoCuti" as S
+entity "Divisi" as D
+database "Database" as DB
+
+P -> UI : buka daftar pengajuan menunggu
+UI -> C : tampilDaftarMenunggu(idPemroses, level)
+activate C
+C -> PC ++ : cariMenungguPersetujuan(level, idDivisi)
+PC -> DB ++ : SELECT pengajuan sesuai level & divisi
+DB --> PC -- : daftarPengajuan
+PC --> C -- : List<PengajuanCuti>
+C --> UI : daftar pengajuan
+deactivate C
+
+P -> UI : pilih pengajuan
+opt Pemroses ingin melihat ketersediaan divisi
+  UI -> C : tampilKetersediaan(idPengajuan)
+  activate C
+  C -> D ++ : hitungPersonelCuti(tglMulai, tglSelesai)
+  D --> C -- : jumlahPersonelCuti
+  C --> UI : informasi ketersediaan
+  deactivate C
+end
+
+P -> UI : klik Setujui / Tolak (+ catatan)
+UI -> C : prosesKeputusan(idPengajuan, keputusan, catatan)
+activate C
+C -> PC ++ : cariById(idPengajuan)
+PC --> C -- : PengajuanCuti
+
+alt keputusan = Tolak
+  alt catatan kosong
+    C --> UI : pesan catatan penolakan wajib diisi
+  else catatan terisi
+    C -> PS ++ : tolak(catatan)
+    PS --> C -- : ok
+    C -> PS ++ : simpan()
+    PS -> DB ++ : INSERT persetujuan (DITOLAK)
+    DB --> PS -- : ok
+    PS --> C -- : berhasil
+    C -> PC ++ : ubahStatus(DITOLAK)
+    PC -> DB ++ : UPDATE status
+    DB --> PC -- : ok
+    PC --> C -- : ok
+    C -> S ++ : lepasDalamProses(jumlahHari)
+    S -> DB ++ : UPDATE saldo dalamProses
+    DB --> S -- : ok
+    S --> C -- : ok
+    C --> UI : keputusan tersimpan + notifikasi ke karyawan
+  end
+else keputusan = Setuju
+  C -> PS ++ : setujui(catatan)
+  PS --> C -- : ok
+  C -> PS ++ : simpan()
+  PS -> DB ++ : INSERT persetujuan (DISETUJUI)
+  DB --> PS -- : ok
+  PS --> C -- : berhasil
+  alt level = 1 (Atasan)
+    C -> PC ++ : ubahStatus(DISETUJUI_ATASAN)
+    PC -> DB ++ : UPDATE status
+    DB --> PC -- : ok
+    PC --> C -- : ok
+    C --> UI : diteruskan ke HRD + notifikasi
+  else level = 2 (Admin HRD)
+    C -> PC ++ : ubahStatus(DISETUJUI)
+    PC -> DB ++ : UPDATE status
+    DB --> PC -- : ok
+    PC --> C -- : ok
+    C -> S ++ : kurangiSaldo(jumlahHari)
+    S -> DB ++ : UPDATE terpakai, dalamProses
+    DB --> S -- : ok
+    S --> C -- : ok
+    C --> UI : persetujuan final + notifikasi ke karyawan
+  end
+end
+deactivate C
+UI --> P : tampilkan hasil keputusan
+@enduml

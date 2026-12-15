@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+title Activity Diagram - Pembuatan Laporan Rekapitulasi Cuti (FR-04)
+|Admin HRD|
+start
+:Membuka menu Laporan Cuti;
+repeat
+  |Admin HRD|
+  :Memilih periode, divisi, dan status;
+  :Menekan tombol Buat Laporan;
+  |Sistem|
+  :Memvalidasi periode laporan;
+  if (Periode valid?) then (ya)
+    :Mengambil data pengajuan sesuai filter;
+    if (Data tersedia?) then (ya)
+      :Menghitung total per divisi dan status;
+      :Menampilkan laporan rekapitulasi;
+    else (tidak)
+      :Menampilkan pesan data kosong;
+    endif
+  else (tidak)
+    :Menampilkan pesan periode tidak valid;
+  endif
+repeat while (Laporan belum tampil?) is (ya) not (tidak)
+|Admin HRD|
+:Meninjau laporan;
+if (Ingin mengekspor laporan?) then (ya)
+  :Memilih format PDF atau Excel;
+  |Sistem|
+  :Membuat berkas laporan;
+  :Menyediakan tautan unduhan;
+  |Admin HRD|
+  :Mengunduh berkas laporan;
+else (tidak)
+  :Menutup halaman laporan;
+endif
+stop
+@enduml

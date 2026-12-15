@@ -1,0 +1,5 @@
+@extends('layouts.app')@section('isi')
+<h2>Jenis Cuti & Saldo Tahunan</h2><div class="card"><div class="tw"><table><thead><tr><th>Jenis</th><th>Kuota (hari)</th><th>Wajib lampiran</th><th>Memotong saldo</th></tr></thead><tbody>
+@foreach($jenis as $j)<tr><td>{{ $j->nama }}</td><td><form method="POST" action="/admin/jenis/{{ $j->id }}" style="display:flex;gap:.5rem">@csrf<input type="number" name="kuota" value="{{ $j->kuota }}" style="width:90px"><button class="btn o s">Simpan</button></form></td><td>{{ $j->wajib_lampiran ? 'Ya' : 'Tidak' }}</td><td>{{ $j->memotong_saldo ? 'Ya' : 'Tidak' }}</td></tr>@endforeach</tbody></table></div>
+<p class="mu sm">Kuota cuti tahunan tidak boleh kurang dari 12 hari kerja.</p></div>
+<form class="card" method="POST" action="/admin/saldo">@csrf<h3>Inisialisasi saldo</h3><label for="t">Tahun</label><input id="t" type="number" name="tahun" value="{{ date('Y') + 1 }}" style="max-width:140px"><p><button class="btn">Buat saldo tahun ini</button></p></form>@endsection

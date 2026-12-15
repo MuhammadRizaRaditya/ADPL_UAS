@@ -1,0 +1,4 @@
+@extends('layouts.app')@section('isi')
+<h2>Riwayat & Status Pengajuan</h2><div class="card">@if($data->isEmpty())<p class="mu">Belum ada riwayat.</p>@else<div class="tw"><table><thead><tr><th>No</th><th>Jenis</th><th>Tanggal</th><th>Hari</th><th>Status</th><th>Catatan keputusan</th></tr></thead><tbody>
+@foreach($data as $p)<tr><td>#{{ $p->id }}</td><td>{{ $p->jenis->nama }}</td><td>{{ $p->mulai->format('d/m/Y') }} – {{ $p->selesai->format('d/m/Y') }}</td><td>{{ $p->jumlah_hari }}</td><td><span class="st {{ $p->kelas }}">{{ $p->label }}</span></td>
+<td class="sm">@forelse($p->persetujuan->where('catatan', '!=', null) as $l){{ $l->user->name }}: {{ $l->catatan }}<br>@empty - @endforelse</td></tr>@endforeach</tbody></table></div>@endif</div>@endsection

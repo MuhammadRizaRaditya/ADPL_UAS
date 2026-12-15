@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+title Activity Diagram - Login dan Cek Saldo Cuti (FR-01)
+|Pengguna|
+start
+:Membuka halaman Login;
+repeat
+  |Pengguna|
+  :Mengisi username dan password;
+  :Menekan tombol Login;
+  |Sistem|
+  :Memeriksa kelengkapan input;
+  :Mencari akun berdasarkan username;
+  if (Akun ditemukan, aktif,\ndan password benar?) then (ya)
+    :Mereset percobaan gagal;
+    :Membuat sesi pengguna;
+  else (tidak)
+    :Menambah hitungan percobaan gagal;
+    if (Percobaan gagal >= 5?) then (ya)
+      :Mengunci akun;
+      :Menampilkan pesan akun terkunci;
+    else (tidak)
+      :Menampilkan pesan login gagal;
+    endif
+  endif
+repeat while (Login gagal dan akun belum terkunci?) is (ya) not (tidak)
+if (Sesi berhasil dibuat?) then (ya)
+  |Sistem|
+  :Menentukan peran pengguna;
+  :Menampilkan dashboard sesuai peran;
+  |Pengguna|
+  :Memilih menu Profil dan Saldo Cuti;
+  |Sistem|
+  :Mengambil data profil dan saldo tahun berjalan;
+  :Menghitung sisa cuti tiap jenis cuti;
+  :Menampilkan profil dan saldo cuti;
+  |Pengguna|
+  :Melihat sisa saldo cuti;
+else (tidak)
+  |Pengguna|
+  :Menghubungi Admin HRD untuk membuka kunci akun;
+endif
+stop
+@enduml

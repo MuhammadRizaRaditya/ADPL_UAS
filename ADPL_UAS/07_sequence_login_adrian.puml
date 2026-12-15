@@ -1,0 +1,68 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+title Sequence Diagram - Login dan Cek Saldo Cuti (FR-01)
+autonumber
+actor "Pengguna" as P
+boundary "HalamanLogin" as UI
+boundary "HalamanDashboard" as DASH
+control "AuthController" as C
+entity "User" as U
+entity "Karyawan" as K
+entity "SaldoCuti" as S
+database "Database" as DB
+
+P -> UI : isiKredensial() & klik Login
+UI -> C : login(username, password)
+activate C
+C -> U ++ : cariByUsername(username)
+U -> DB ++ : SELECT user WHERE username
+DB --> U -- : dataUser
+U --> C -- : User / null
+
+alt User ditemukan dan statusAktif = true
+  C -> U ++ : verifikasiPassword(password)
+  U --> C -- : hasil
+  alt password benar
+    C -> U ++ : resetPercobaanGagal()
+    U -> DB ++ : UPDATE percobaanGagal = 0
+    DB --> U -- : ok
+    U --> C -- : ok
+    C --> UI : Session + role
+    UI -> DASH : tampilkanDashboard(role)
+  else password salah
+    C -> U ++ : tambahPercobaanGagal()
+    U -> DB ++ : UPDATE percobaanGagal + 1
+    DB --> U -- : ok
+    U --> C -- : jumlahGagal
+    opt jumlahGagal >= 5
+      C -> U ++ : kunciAkun()
+      U -> DB ++ : UPDATE statusAktif = false
+      DB --> U -- : ok
+      U --> C -- : ok
+    end
+    C --> UI : pesan login gagal / akun terkunci
+  end
+else User tidak ditemukan atau nonaktif
+  C --> UI : pesan login gagal
+end
+deactivate C
+
+== Cek Saldo Cuti ==
+opt Pengguna berperan Karyawan / Atasan
+  P -> DASH : pilih menu Profil & Saldo Cuti
+  DASH -> C : tampilkanSaldo(idUser, tahun)
+  activate C
+  C -> K ++ : getSaldoTahunBerjalan(tahun)
+  K -> DB ++ : SELECT saldo WHERE idKaryawan, tahun
+  DB --> K -- : daftarSaldo
+  K --> C -- : List<SaldoCuti>
+  loop untuk setiap SaldoCuti
+    C -> S ++ : hitungSisa()
+    S --> C -- : sisa
+  end
+  C --> DASH : daftar saldo dan sisa
+  deactivate C
+  DASH --> P : tampilkan profil dan saldo cuti
+end
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+title Activity Diagram - Persetujuan/Penolakan Cuti (FR-03)
+|Atasan|
+start
+:Membuka daftar pengajuan menunggu;
+|Sistem|
+:Menampilkan daftar pengajuan\nyang menunggu tingkat 1;
+|Atasan|
+:Memilih pengajuan dan meninjau detail;
+:Melihat ketersediaan personel divisi;
+if (Atasan menyetujui?) then (ya)
+  |Sistem|
+  :Mencatat persetujuan tingkat 1;
+  :Mengubah status menjadi Disetujui Atasan;
+  :Mengirim notifikasi ke Admin HRD;
+  |Admin HRD|
+  :Membuka dan meninjau pengajuan tingkat 2;
+  if (HRD menyetujui?) then (ya)
+    |Sistem|
+    :Mencatat persetujuan tingkat 2;
+    :Mengubah status menjadi Disetujui;
+    :Mengurangi saldo cuti (terpakai);
+  else (tidak)
+    |Admin HRD|
+    :Mengisi catatan penolakan;
+    |Sistem|
+    :Mencatat penolakan;
+    :Mengubah status menjadi Ditolak;
+    :Melepas saldo dalam proses;
+  endif
+else (tidak)
+  |Atasan|
+  :Mengisi catatan penolakan;
+  |Sistem|
+  :Mencatat penolakan;
+  :Mengubah status menjadi Ditolak;
+  :Melepas saldo dalam proses;
+endif
+|Sistem|
+:Mengirim notifikasi keputusan ke Karyawan;
+|Karyawan|
+:Menerima notifikasi dan melihat\nstatus serta catatan keputusan;
+stop
+@enduml

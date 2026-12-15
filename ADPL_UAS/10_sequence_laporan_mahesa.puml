@@ -1,0 +1,63 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+title Sequence Diagram - Pembuatan Laporan Rekapitulasi Cuti (FR-04)
+autonumber
+actor "Admin HRD" as HRD
+boundary "HalamanLaporanCuti" as UI
+control "LaporanController" as C
+entity "LaporanCuti" as L
+entity "PengajuanCuti" as PC
+entity "Divisi" as D
+database "Database" as DB
+
+HRD -> UI : buka menu Laporan Cuti
+HRD -> UI : pilih periode, divisi, status lalu klik Buat Laporan
+UI -> C : buatLaporan(awal, akhir, idDivisi, status)
+activate C
+C -> L ++ : validasiPeriode()
+L --> C -- : periodeValid
+
+alt periode tidak valid
+  C --> UI : pesan periode tidak valid
+else periode valid
+  C -> L ++ : generate()
+  L -> PC ++ : cariByPeriode(awal, akhir, idDivisi, status)
+  PC -> DB ++ : SELECT pengajuan sesuai filter
+  DB --> PC -- : dataPengajuan
+  PC --> L -- : List<PengajuanCuti>
+  L --> C -- : List<PengajuanCuti>
+
+  alt data kosong
+    C --> UI : pesan tidak ada data pada periode ini
+  else data tersedia
+    loop untuk setiap divisi terpilih
+      C -> D ++ : getAnggotaAktif()
+      D --> C -- : List<Karyawan>
+      C -> L ++ : hitungTotalPerDivisi(idDivisi)
+      L --> C -- : totalCuti
+    end
+    C -> L ++ : simpan()
+    L -> DB ++ : INSERT laporan
+    DB --> L -- : idLaporan
+    L --> C -- : berhasil
+    C --> UI : data rekapitulasi
+    UI --> HRD : tampilkan laporan
+
+    opt HRD memilih ekspor
+      HRD -> UI : pilih format (PDF / Excel) lalu klik Ekspor
+      UI -> C : ekspor(idLaporan, format)
+      alt format = PDF
+        C -> L ++ : eksporPDF()
+        L --> C -- : File PDF
+      else format = Excel
+        C -> L ++ : eksporExcel()
+        L --> C -- : File Excel
+      end
+      C --> UI : tautan unduhan
+      UI --> HRD : unduh berkas laporan
+    end
+  end
+end
+deactivate C
+@enduml

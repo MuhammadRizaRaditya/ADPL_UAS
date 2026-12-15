@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+title Activity Diagram - Pengajuan Cuti Karyawan (FR-02)
+|Karyawan|
+start
+:Membuka menu Ajukan Cuti;
+|Sistem|
+:Menampilkan form pengajuan,\njenis cuti, dan saldo cuti;
+repeat
+  |Karyawan|
+  :Mengisi jenis cuti, tanggal mulai,\ntanggal selesai, dan alasan;
+  :Mengirim pengajuan;
+  |Sistem|
+  :Memvalidasi tanggal dan\nmenghitung jumlah hari kerja;
+  if (Tanggal valid?) then (ya)
+    if (Jenis cuti wajib lampiran?) then (ya)
+      |Karyawan|
+      :Mengunggah surat dokter;
+      |Sistem|
+      :Memvalidasi format dan ukuran lampiran;
+    endif
+    :Memeriksa kecukupan saldo cuti;
+    if (Lampiran sah dan saldo cukup?) then (ya)
+      :Memeriksa ketersediaan personel divisi;
+      :Menyimpan pengajuan berstatus Diajukan;
+      :Menambah saldo dalam proses;
+    else (tidak)
+      :Menampilkan pesan lampiran/saldo tidak sesuai;
+    endif
+  else (tidak)
+    :Menampilkan pesan tanggal tidak valid;
+  endif
+repeat while (Pengajuan belum tersimpan?) is (ya) not (tidak)
+|Sistem|
+:Mengirim notifikasi ke atasan;
+:Menampilkan konfirmasi pengajuan;
+|Karyawan|
+:Menerima konfirmasi dan nomor pengajuan;
+stop
+@enduml

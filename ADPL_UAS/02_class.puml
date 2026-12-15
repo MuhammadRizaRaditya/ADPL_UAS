@@ -1,0 +1,193 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+enum StatusCuti {
+  DIAJUKAN
+  DISETUJUI_ATASAN
+  DISETUJUI
+  DITOLAK
+}
+
+abstract class User {
+  -idUser : int
+  -username : String
+  -passwordHash : String
+  -role : String
+  -statusAktif : boolean
+  -percobaanGagal : int
+  {static} +cariByUsername(username : String) : User
+  +verifikasiPassword(password : String) : boolean
+  +tambahPercobaanGagal() : void
+  +resetPercobaanGagal() : void
+  +kunciAkun() : void
+  +getRole() : String
+}
+
+class Karyawan {
+  -nik : String
+  -nama : String
+  -email : String
+  -tanggalMasuk : Date
+  +getProfil() : Karyawan
+  +getSaldoTahunBerjalan(tahun : int) : List<SaldoCuti>
+  +getDivisi() : Divisi
+}
+
+class Atasan {
+  -jabatan : String
+  +getJabatan() : String
+}
+
+class AdminHRD {
+  -namaAdmin : String
+  +getNamaAdmin() : String
+}
+
+class Divisi {
+  -idDivisi : int
+  -namaDivisi : String
+  -minPersonelHadir : int
+  +getAnggotaAktif() : List<Karyawan>
+  +hitungPersonelCuti(tglMulai : Date, tglSelesai : Date) : int
+  +cekKetersediaanPersonel(tglMulai : Date, tglSelesai : Date) : boolean
+}
+
+class JenisCuti {
+  -idJenis : int
+  -namaJenis : String
+  -kuotaHari : int
+  -wajibLampiran : boolean
+  -memotongSaldo : boolean
+  {static} +getDaftarAktif() : List<JenisCuti>
+  +isWajibLampiran() : boolean
+  +isMemotongSaldo() : boolean
+}
+
+class SaldoCuti {
+  -idSaldo : int
+  -tahun : int
+  -kuotaAwal : int
+  -terpakai : int
+  -dalamProses : int
+  +hitungSisa() : int
+  +cekCukup(jumlahHari : int) : boolean
+  +tambahDalamProses(jumlahHari : int) : void
+  +lepasDalamProses(jumlahHari : int) : void
+  +kurangiSaldo(jumlahHari : int) : void
+}
+
+class HariLibur {
+  -tanggal : Date
+  -keterangan : String
+  {static} +isLibur(tanggal : Date) : boolean
+}
+
+class PengajuanCuti {
+  -idPengajuan : int
+  -tanggalMulai : Date
+  -tanggalSelesai : Date
+  -jumlahHari : int
+  -alasan : String
+  -status : StatusCuti
+  -tanggalPengajuan : DateTime
+  {static} +cariById(idPengajuan : int) : PengajuanCuti
+  {static} +cariMenungguPersetujuan(level : int, idDivisi : int) : List<PengajuanCuti>
+  {static} +cariByPeriode(awal : Date, akhir : Date, idDivisi : int, status : StatusCuti) : List<PengajuanCuti>
+  +validasiTanggal() : boolean
+  +hitungJumlahHari() : int
+  +simpan() : boolean
+  +ubahStatus(statusBaru : StatusCuti) : void
+}
+
+class LampiranDokumen {
+  -idLampiran : int
+  -namaFile : String
+  -tipeFile : String
+  -ukuranKB : int
+  -pathFile : String
+  +validasiFormat() : boolean
+  +simpan() : boolean
+}
+
+class PersetujuanCuti {
+  -idPersetujuan : int
+  -levelPersetujuan : int
+  -keputusan : String
+  -catatan : String
+  -tanggalKeputusan : DateTime
+  +setujui(catatan : String) : void
+  +tolak(catatan : String) : void
+  +simpan() : boolean
+}
+
+class LaporanCuti {
+  -idLaporan : int
+  -periodeAwal : Date
+  -periodeAkhir : Date
+  -idDivisi : int
+  -status : StatusCuti
+  -tanggalDibuat : DateTime
+  +validasiPeriode() : boolean
+  +generate() : List<PengajuanCuti>
+  +hitungTotalPerDivisi(idDivisi : int) : int
+  +eksporPDF() : File
+  +eksporExcel() : File
+  +simpan() : boolean
+}
+
+class AuthController <<controller>> {
+  +login(username : String, password : String) : Session
+  +tampilkanSaldo(idUser : int, tahun : int) : List<SaldoCuti>
+}
+class PengajuanController <<controller>> {
+  +tampilFormPengajuan(idKaryawan : int) : void
+  +ajukanCuti(idKaryawan : int, idJenis : int, tglMulai : Date, tglSelesai : Date, alasan : String, lampiran : File) : boolean
+}
+class PersetujuanController <<controller>> {
+  +tampilDaftarMenunggu(idPemroses : int, level : int) : List<PengajuanCuti>
+  +tampilKetersediaan(idPengajuan : int) : int
+  +prosesKeputusan(idPengajuan : int, keputusan : String, catatan : String) : boolean
+}
+class LaporanController <<controller>> {
+  +buatLaporan(awal : Date, akhir : Date, idDivisi : int, status : StatusCuti) : LaporanCuti
+  +ekspor(idLaporan : int, format : String) : File
+}
+
+User <|-- Karyawan
+User <|-- AdminHRD
+Karyawan <|-- Atasan
+
+Divisi "1" o-- "1..*" Karyawan : memiliki
+Atasan "1" -- "1" Divisi : memimpin
+Karyawan "1" *-- "0..*" SaldoCuti : memiliki
+JenisCuti "1" -- "0..*" SaldoCuti : dasar kuota
+Karyawan "1" -- "0..*" PengajuanCuti : mengajukan
+JenisCuti "1" -- "0..*" PengajuanCuti : berjenis
+PengajuanCuti "1" *-- "0..1" LampiranDokumen : dilengkapi
+PengajuanCuti "1" *-- "1..2" PersetujuanCuti : ditinjau
+User "1" -- "0..*" PersetujuanCuti : memutuskan
+AdminHRD "1" -- "0..*" LaporanCuti : membuat
+LaporanCuti ..> PengajuanCuti : merekap
+PengajuanCuti ..> StatusCuti
+PengajuanCuti ..> HariLibur : hitung hari kerja
+
+AuthController ..> User
+AuthController ..> Karyawan
+AuthController ..> SaldoCuti
+PengajuanController ..> PengajuanCuti
+PengajuanController ..> JenisCuti
+PengajuanController ..> SaldoCuti
+PengajuanController ..> LampiranDokumen
+PengajuanController ..> Divisi
+PersetujuanController ..> PengajuanCuti
+PersetujuanController ..> PersetujuanCuti
+PersetujuanController ..> SaldoCuti
+PersetujuanController ..> Divisi
+LaporanController ..> LaporanCuti
+LaporanController ..> PengajuanCuti
+LaporanController ..> Divisi
+@enduml

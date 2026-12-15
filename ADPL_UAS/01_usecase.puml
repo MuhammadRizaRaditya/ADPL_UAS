@@ -1,0 +1,60 @@
+@startuml
+skinparam backgroundColor white
+skinparam dpi 150
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Karyawan" as KRY
+actor "Atasan / Manajer" as ATS
+actor "Admin HRD" as HRD
+
+ATS --|> KRY
+
+rectangle "Sistem Informasi Pengajuan Cuti Karyawan" {
+  usecase "UC-01\nLogin" as UC01
+  usecase "UC-02\nLihat Profil & Saldo Cuti" as UC02
+  usecase "UC-03\nAjukan Cuti" as UC03
+  usecase "UC-04\nValidasi Saldo & Tanggal" as UC04
+  usecase "UC-05\nUnggah Lampiran Surat Dokter" as UC05
+  usecase "UC-06\nLihat Riwayat & Status Pengajuan" as UC06
+  usecase "UC-07\nSetujui / Tolak Cuti" as UC07
+  usecase "UC-08\nLihat Kalender Cuti Divisi" as UC08
+  usecase "UC-09\nBuat Laporan Rekapitulasi Cuti" as UC09
+  usecase "UC-10\nEkspor Laporan (PDF/Excel)" as UC10
+  usecase "UC-11\nKelola Data Karyawan & Divisi" as UC11
+  usecase "UC-12\nKelola Jenis Cuti & Saldo Tahunan" as UC12
+}
+
+KRY --> UC01
+KRY --> UC02
+KRY --> UC03
+KRY --> UC06
+
+ATS --> UC07
+ATS --> UC08
+
+HRD --> UC01
+HRD --> UC07
+HRD --> UC09
+HRD --> UC11
+HRD --> UC12
+
+UC02 ..> UC01 : <<include>>
+UC03 ..> UC01 : <<include>>
+UC06 ..> UC01 : <<include>>
+UC07 ..> UC01 : <<include>>
+UC09 ..> UC01 : <<include>>
+UC11 ..> UC01 : <<include>>
+UC12 ..> UC01 : <<include>>
+UC03 ..> UC04 : <<include>>
+
+UC05 ..> UC03 : <<extend>>
+UC08 ..> UC07 : <<extend>>
+UC10 ..> UC09 : <<extend>>
+
+note right of UC05
+  Extension point: jenis cuti
+  mewajibkan lampiran (cuti sakit)
+end note
+@enduml

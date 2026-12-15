@@ -1,0 +1,11 @@
+@php $z=$z??20; $ic=['dash'=>'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+'profil'=>'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+'ajukan'=>'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+'riwayat'=>'<path d="M3 4h14l4 4v12H3zM7 12h10M7 16h10"/>',
+'setuju'=>'<path d="M20 6 9 17l-5-5"/>',
+'kal'=>'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>',
+'lap'=>'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+'kry'=>'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8"/>',
+'jns'=>'<path d="M4 6h16M4 12h16M4 18h10"/>',
+'out'=>'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',
+'bell'=>'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/>']; @endphp<svg width="{{ $z }}" height="{{ $z }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ic[$k] !!}</svg>
