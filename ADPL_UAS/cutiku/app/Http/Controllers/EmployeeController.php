@@ -95,8 +95,10 @@ class EmployeeController extends Controller
         return redirect('/admin/karyawan')->with('ok', "Karyawan {$employee->user->name} berhasil ditambahkan.");
     }
 
-    public function edit(Employee $employee)
+    public function edit(Request $r, Employee $employee)
     {
+        $this->pastikanAkses($r->user(), $employee);
+
         return view('admin.employees.form', $this->formData($employee) + [
             'employee' => $employee->load(['user', 'department', 'position']),
         ]);
@@ -104,6 +106,7 @@ class EmployeeController extends Controller
 
     public function update(Request $r, Employee $employee)
     {
+        $this->pastikanAkses($r->user(), $employee);
         $data = $this->validasi($r, $employee);
 
         if (Employee::siklusAtasan($employee->id, $data['manager_id'] ?? null)) {
@@ -145,6 +148,8 @@ class EmployeeController extends Controller
     // Soft delete: nonaktifkan akun tanpa menghapus data
     public function toggleAktif(Request $r, Employee $employee)
     {
+        $this->pastikanAkses($r->user(), $employee);
+
         DB::transaction(function () use ($employee) {
             $lama = $this->snapshot($employee);
             $aktifBaru = ! $employee->aktif;
@@ -163,11 +168,7 @@ class EmployeeController extends Controller
 
     public function show(Request $r, Employee $employee)
     {
-        abort_unless(
-            EmployeeAccess::can_access_employee($r->user(), $employee->id),
-            403,
-            'Anda tidak memiliki akses ke data karyawan ini.'
-        );
+        $this->pastikanAkses($r->user(), $employee);
 
         return view('employee', [
             'employee' => $employee->load(['user', 'department', 'position', 'manager.user']),
@@ -177,11 +178,7 @@ class EmployeeController extends Controller
     // F-03: HRD membuat password sementara dan membuka kunci akun
     public function resetPassword(Request $r, Employee $employee)
     {
-        abort_unless(
-            EmployeeAccess::can_access_employee($r->user(), $employee->id),
-            403,
-            'Anda tidak memiliki akses ke data karyawan ini.'
-        );
+        $this->pastikanAkses($r->user(), $employee);
 
         $sementara = Str::password(12);
         $employee->user->update([
@@ -246,6 +243,15 @@ class EmployeeController extends Controller
                 ->sortBy(fn ($e) => $e->user->name)
                 ->values(),
         ];
+    }
+
+    private function pastikanAkses(User $user, Employee $employee): void
+    {
+        abort_unless(
+            EmployeeAccess::can_access_employee($user, $employee->id),
+            403,
+            'Anda tidak memiliki akses ke data karyawan ini.'
+        );
     }
 
     private function snapshot(Employee $employee): array

@@ -47,5 +47,7 @@ th,td{text-align:left;padding:.65em .8em;border-bottom:1px solid var(--ln);verti
 .lcard .ft{text-align:center;font-size:.78rem;color:var(--mu);margin:1rem 0 0}.lcard .lk{display:block;text-align:center;margin-top:.8rem;font-size:.88rem;color:var(--ac)}
 .demo{max-width:400px;text-align:center;margin-top:1rem;font-size:.85rem;color:var(--mu)}.demo button{margin:.2rem .2rem 0}
 dialog{border:1px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--ink);max-width:640px;width:92vw}
-@media(max-width:800px){.shell,.row{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:.5rem}nav .brand{display:none}nav button{white-space:nowrap}nav button:last-child{margin:0}}
+.navbtn{width:100%}button[disabled],button[aria-busy=true]{opacity:.65;cursor:wait}
+@media(max-width:800px){.shell,.row{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:.5rem}nav .brand{display:none}nav button{white-space:nowrap}nav .navbtn{width:auto}nav button:last-child{margin:0}.top{justify-content:space-between}.inf{grid-template-columns:auto 1fr}.lcard{padding:1.2rem}}
+@media(max-width:480px){main{padding:.75rem}.card{padding:.9rem}.grid{grid-template-columns:1fr}h2{font-size:1.25rem}}
 @media print{nav,.np,.top,#toast{display:none!important}.shell{display:block}body{background:#fff;color:#000}}

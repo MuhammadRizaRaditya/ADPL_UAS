@@ -44,6 +44,11 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        $sandi = env('SEED_PASSWORD');
+        if (! is_string($sandi) || $sandi === '') {
+            throw new \RuntimeException('SEED_PASSWORD wajib diatur di environment sebelum menjalankan seeder.');
+        }
+
         $departments = [];
         $legacyDepartments = [];
         foreach (self::DEPARTMENTS as $nama => $minHadir) {
@@ -73,7 +78,7 @@ class DatabaseSeeder extends Seeder
         foreach (self::PEOPLE as $person) {
             $user = User::firstOrNew(['username' => $person['username']]);
             if (! $user->exists) {
-                $user->password = env('SEED_PASSWORD', 'password');
+                $user->password = $sandi;
             }
             $user->fill([
                 'name' => $person['name'],
