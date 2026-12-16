@@ -2,9 +2,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{ asset('css/cutiku.css') }}"></head><body>
 @php
 $u = auth()->user();
-$menu = [['dash','dashboard','Dashboard','KARYAWAN,ATASAN,HRD'],['profil','profil','Profil & Saldo Cuti','KARYAWAN,ATASAN,HRD'],['profil','password','Ubah Password','KARYAWAN,ATASAN,HRD'],['ajukan','ajukan','Ajukan Cuti','KARYAWAN,ATASAN'],
-['riwayat','riwayat','Riwayat & Status Pengajuan','KARYAWAN,ATASAN'],['setuju','persetujuan','Persetujuan Cuti','ATASAN,HRD'],['kal','kalender','Kalender Divisi','ATASAN'],
-['lap','laporan','Laporan Cuti','HRD'],['kry','admin/karyawan','Data Karyawan','HRD'],['kry','admin/departemen','Departemen','HRD'],['kry','admin/jabatan','Jabatan','HRD'],['jns','admin/jenis','Jenis Cuti & Jatah','HRD']];
+$menu = [['dash','dashboard','Dashboard','KARYAWAN,ATASAN,HRD'],['kal','absensi','Absensi','KARYAWAN,ATASAN,HRD'],['profil','profil','Profil & Saldo Cuti','KARYAWAN,ATASAN,HRD'],['profil','password','Ubah Password','KARYAWAN,ATASAN,HRD'],['ajukan','ajukan','Ajukan Cuti','KARYAWAN,ATASAN'],
+['riwayat','riwayat','Riwayat & Status Pengajuan','KARYAWAN,ATASAN'],['setuju','persetujuan','Persetujuan Cuti','ATASAN,HRD'],['kal','kalender','Kalender Divisi','ATASAN'],['kry','absensi/tim','Rekap Kehadiran Tim','ATASAN'],
+['lap','laporan','Laporan Cuti','HRD'],['kry','admin/absensi','Rekap Absensi','HRD'],['kry','admin/karyawan','Data Karyawan','HRD'],['kry','admin/departemen','Departemen','HRD'],['kry','admin/jabatan','Jabatan','HRD'],['jns','admin/jenis','Jenis Cuti & Jatah','HRD']];
 $nn = \App\Models\Notifikasi::where('user_id', $u->id)->count();
 @endphp
 <div class="shell"><nav><div class="brand">@include('partials.logo')CutiKu</div>

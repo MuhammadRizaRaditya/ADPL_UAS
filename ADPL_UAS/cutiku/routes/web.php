@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
@@ -24,6 +25,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/profil', [AuthController::class, 'profil']);
     Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
 
+    Route::get('/absensi', [AttendanceController::class, 'index']);
+    Route::post('/absensi/check-in', [AttendanceController::class, 'checkIn']);
+    Route::post('/absensi/check-out', [AttendanceController::class, 'checkOut']);
+    Route::get('/absensi/tim', [AttendanceController::class, 'tim'])->middleware('role_required:ATASAN');
+
     Route::middleware('role_required:KARYAWAN,ATASAN')->group(function () {
         Route::get('/ajukan', [PengajuanController::class, 'form']);
         Route::post('/ajukan', [PengajuanController::class, 'ajukan']);
@@ -37,6 +43,9 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role_required:HRD')->group(function () {
         Route::get('/laporan', [LaporanController::class, 'index']);
+
+        Route::get('/admin/absensi', [AttendanceController::class, 'rekap']);
+        Route::post('/admin/absensi/koreksi', [AttendanceController::class, 'koreksi']);
 
         Route::get('/admin/karyawan', [EmployeeController::class, 'index']);
         Route::get('/admin/karyawan/create', [EmployeeController::class, 'create']);
