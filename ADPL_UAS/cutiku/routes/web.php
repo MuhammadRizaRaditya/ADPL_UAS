@@ -34,6 +34,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/ajukan', [PengajuanController::class, 'form']);
         Route::post('/ajukan', [PengajuanController::class, 'ajukan']);
         Route::get('/riwayat', [PengajuanController::class, 'riwayat']);
+        Route::post('/riwayat/{id}/batal', [PengajuanController::class, 'batal']);
     });
     Route::middleware('role_required:ATASAN,HRD')->group(function () {
         Route::get('/persetujuan', [PersetujuanController::class, 'daftar']);
@@ -43,6 +44,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role_required:HRD')->group(function () {
         Route::get('/laporan', [LaporanController::class, 'index']);
+
+        Route::post('/persetujuan/{id}/override', [PersetujuanController::class, 'override']);
 
         Route::get('/admin/absensi', [AttendanceController::class, 'rekap']);
         Route::post('/admin/absensi/koreksi', [AttendanceController::class, 'koreksi']);

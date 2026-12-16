@@ -104,7 +104,9 @@ erDiagram
         date selesai
         smallint jumlah_hari
         text alasan
-        string status "DIAJUKAN|..."
+        string status "PENDING_ATASAN|PENDING_HRD|APPROVED|REJECTED|CANCELLED"
+        text catatan "nullable, alasan reject/override"
+        bigint diproses_oleh FK "nullable"
         string lampiran_path "nullable"
         timestamp dibatalkan_pada "nullable"
         timestamps

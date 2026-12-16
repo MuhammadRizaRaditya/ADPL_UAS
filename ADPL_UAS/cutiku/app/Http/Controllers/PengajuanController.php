@@ -1,69 +1,157 @@
 <?php
+
 namespace App\Http\Controllers;
 
-use App\Models\{JenisCuti, PengajuanCuti, SaldoCuti, User};
+use App\Models\LeaveBalance;
+use App\Models\LeaveRequest;
+use App\Models\LeaveType;
+use App\Services\AuditService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, DB};
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PengajuanController extends Controller
 {
-    public function form()
+    public function form(Request $r)
     {
-        $saldo = Auth::user()->saldoTahun(now()->year)->keyBy('jenis_cuti_id');
-        return view('ajukan', ['jenis' => JenisCuti::where('aktif', true)->get(), 'saldo' => $saldo]);
+        $employee = $r->user()->employee;
+        $tahun = now()->year;
+        $jenis = LeaveType::where('aktif', true)->orderBy('nama')->get();
+        $saldo = $employee
+            ? LeaveBalance::where('employee_id', $employee->id)->where('tahun', $tahun)->get()->keyBy('leave_type_id')
+            : collect();
+
+        return view('ajukan', compact('jenis', 'saldo', 'tahun'));
     }
 
-    // FR-02: validasi tanggal, hari kerja, lampiran, saldo; simpan berstatus Diajukan
     public function ajukan(Request $r)
     {
-        $r->validate([
-            'jenis_cuti_id' => 'required|exists:jenis_cutis,id',
-            'mulai' => 'required|date|after_or_equal:today',
+        $data = $r->validate([
+            'leave_type_id' => 'required|exists:leave_types,id',
+            'mulai' => 'required|date',
             'selesai' => 'required|date|after_or_equal:mulai',
             'alasan' => 'required|string|max:500',
-            'lampiran' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
+            'lampiran' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ], [
-            'mulai.after_or_equal' => 'Tanggal mulai tidak boleh sudah lewat.',
-            'selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
-            'alasan.required' => 'Alasan wajib diisi.', 'lampiran.mimes' => 'Lampiran harus PDF/JPG/PNG.', 'lampiran.max' => 'Lampiran maksimal 2 MB.',
+            'leave_type_id.required' => 'Jenis cuti wajib dipilih.',
+            'leave_type_id.exists' => 'Jenis cuti tidak ditemukan.',
+            'mulai.required' => 'Tanggal mulai wajib diisi.',
+            'mulai.date' => 'Format tanggal mulai tidak valid.',
+            'selesai.required' => 'Tanggal selesai wajib diisi.',
+            'selesai.date' => 'Format tanggal selesai tidak valid.',
+            'selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+            'alasan.required' => 'Alasan cuti wajib diisi.',
+            'alasan.max' => 'Alasan cuti maksimal 500 karakter.',
+            'lampiran.file' => 'Lampiran tidak valid.',
+            'lampiran.mimes' => 'Lampiran harus PDF, JPG, atau PNG.',
+            'lampiran.max' => 'Lampiran maksimal 5 MB.',
         ]);
-        $u = Auth::user(); $j = JenisCuti::findOrFail($r->jenis_cuti_id);
-        $err = fn ($m) => back()->withInput()->withErrors(['umum' => $m]);
 
-        if (PengajuanCuti::tumpang($u->id, $r->mulai, $r->selesai)) return $err('Tanggal bertumpang tindih dengan pengajuan aktif Anda.');
-        $hari = PengajuanCuti::hitungHari($r->mulai, $r->selesai);
-        if ($hari < 1) return $err('Rentang tanggal tidak mengandung hari kerja.');
-        if ($j->tahunan && $u->tanggal_masuk && $u->tanggal_masuk->copy()->addYear()->gt($r->mulai))
-            return $err('Cuti tahunan baru berlaku setelah 12 bulan masa kerja.');
-        if ($j->wajib_lampiran && !$r->hasFile('lampiran')) return $err('Jenis cuti ini wajib melampirkan surat/bukti.');
-
-        $saldo = SaldoCuti::where(['user_id' => $u->id, 'jenis_cuti_id' => $j->id, 'tahun' => (int) substr($r->mulai, 0, 4)])->first();
-        if ($j->memotong_saldo) {
-            if (!$saldo) return $err('Saldo belum tersedia, hubungi HRD.');
-            if ($saldo->sisa() < $hari) return $err("Saldo tidak mencukupi. Sisa {$saldo->sisa()} hari, dibutuhkan $hari hari.");
+        $employee = $r->user()->employee;
+        if (! $employee) {
+            throw ValidationException::withMessages(['umum' => 'Akun Anda belum terhubung dengan data karyawan.']);
         }
-        $peringatan = $u->divisi && $u->divisi->hadir($r->mulai, $r->selesai, $u->id) < $u->divisi->min_hadir
-            ? 'Peringatan: personel hadir divisi pada rentang ini di bawah minimum. Pengajuan tetap terkirim.' : null;
 
-        $p = DB::transaction(function () use ($r, $u, $j, $hari, $saldo) {
-            $p = PengajuanCuti::create([
-                'user_id' => $u->id, 'jenis_cuti_id' => $j->id, 'mulai' => $r->mulai, 'selesai' => $r->selesai, 'jumlah_hari' => $hari,
-                'alasan' => $r->alasan, 'status' => 'DIAJUKAN',
-                'lampiran_path' => $r->hasFile('lampiran') ? $r->file('lampiran')->store('lampiran') : null,
+        $jenis = LeaveType::findOrFail($data['leave_type_id']);
+        if (! $jenis->aktif) {
+            throw ValidationException::withMessages(['leave_type_id' => 'Jenis cuti tidak aktif.']);
+        }
+        if ($jenis->wajib_lampiran && ! $r->hasFile('lampiran')) {
+            throw ValidationException::withMessages(['lampiran' => 'Lampiran wajib untuk jenis cuti ini.']);
+        }
+
+        $mulai = Carbon::parse($data['mulai'])->toDateString();
+        $selesai = Carbon::parse($data['selesai'])->toDateString();
+        $jumlahHari = LeaveRequest::hitungHariKerja($mulai, $selesai);
+        if ($jumlahHari < 1) {
+            throw ValidationException::withMessages(['selesai' => 'Rentang tanggal tidak mengandung hari kerja.']);
+        }
+
+        if (LeaveRequest::tumpangTindih($employee->id, $mulai, $selesai)) {
+            throw ValidationException::withMessages(['mulai' => 'Tanggal bentrok dengan pengajuan aktif lain.']);
+        }
+
+        if ($jenis->memotong_saldo) {
+            $saldo = LeaveBalance::where([
+                'employee_id' => $employee->id,
+                'leave_type_id' => $jenis->id,
+                'tahun' => (int) substr($mulai, 0, 4),
+            ])->first();
+            $sisa = $saldo ? $saldo->sisa() : 0;
+            if (! $saldo || $sisa < $jumlahHari) {
+                throw ValidationException::withMessages([
+                    'saldo' => "Saldo cuti tidak mencukupi. Sisa {$sisa} hari, dibutuhkan {$jumlahHari} hari.",
+                ]);
+            }
+        }
+
+        $status = $employee->manager_id
+            ? LeaveRequest::STATUS_PENDING_ATASAN
+            : LeaveRequest::STATUS_PENDING_HRD;
+        $path = $r->hasFile('lampiran') ? $r->file('lampiran')->store('lampiran') : null;
+
+        $leave = DB::transaction(function () use ($employee, $jenis, $mulai, $selesai, $jumlahHari, $data, $status, $path) {
+            $leave = LeaveRequest::create([
+                'employee_id' => $employee->id,
+                'leave_type_id' => $jenis->id,
+                'mulai' => $mulai,
+                'selesai' => $selesai,
+                'jumlah_hari' => $jumlahHari,
+                'alasan' => $data['alasan'],
+                'status' => $status,
+                'lampiran_path' => $path,
             ]);
-            if ($j->memotong_saldo) $saldo->increment('dalam_proses', $hari);
-            $tujuan = $u->role === User::ROLE_ATASAN
-                ? User::where('role', User::ROLE_HRD)->get()
-                : User::where('role', User::ROLE_ATASAN)->where('divisi_id', $u->divisi_id)->get();
-            foreach ($tujuan as $t) $t->notif("Pengajuan baru dari {$u->name} ($hari hari).");
-            return $p;
+            AuditService::log_audit('CREATE', $leave, [], $leave->auditSnapshot());
+
+            return $leave;
         });
-        return redirect('/riwayat')->with('ok', "Pengajuan #{$p->id} terkirim dengan status Diajukan.")->with('warn', $peringatan);
+
+        return redirect('/riwayat')->with('ok', "Pengajuan #{$leave->id} terkirim dengan status {$status}.");
     }
 
-    // UC-06 / FR-07
-    public function riwayat()
+    public function riwayat(Request $r)
     {
-        return view('riwayat', ['data' => Auth::user()->pengajuan()->with(['jenis', 'persetujuan'])->latest('id')->get()]);
+        $employee = $r->user()->employee;
+        $data = $employee
+            ? LeaveRequest::with('leaveType')->where('employee_id', $employee->id)->orderByDesc('id')->get()
+            : collect();
+
+        return view('riwayat', compact('data'));
+    }
+
+    public function batal(Request $r, int $id)
+    {
+        $leaveRequest = LeaveRequest::findOrFail($id);
+        $employee = $r->user()->employee;
+        abort_unless(
+            $employee && $leaveRequest->employee_id === $employee->id,
+            403,
+            'Anda hanya dapat membatalkan pengajuan milik sendiri.'
+        );
+
+        DB::transaction(function () use ($leaveRequest) {
+            $fresh = LeaveRequest::whereKey($leaveRequest->id)->lockForUpdate()->firstOrFail();
+            if (! $fresh->bisaDibatalkan()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Pengajuan hanya dapat dibatalkan selama belum disetujui HRD.',
+                ]);
+            }
+            $lama = $fresh->auditSnapshot();
+            $updated = LeaveRequest::whereKey($fresh->id)
+                ->whereIn('status', [LeaveRequest::STATUS_PENDING_ATASAN, LeaveRequest::STATUS_PENDING_HRD])
+                ->update([
+                    'status' => LeaveRequest::STATUS_CANCELLED,
+                    'dibatalkan_pada' => now(),
+                    'updated_at' => now(),
+                ]);
+            if ($updated !== 1) {
+                throw ValidationException::withMessages(['status' => 'Pengajuan sudah diproses.']);
+            }
+            $fresh->refresh();
+            AuditService::log_audit('UPDATE', $fresh, $lama, $fresh->auditSnapshot());
+        });
+
+        return redirect('/riwayat')->with('ok', 'Pengajuan berhasil dibatalkan.');
     }
 }

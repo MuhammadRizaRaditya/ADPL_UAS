@@ -23,7 +23,7 @@ class LeaveRequestFactory extends Factory
             'selesai' => now()->addWeek()->addDay()->toDateString(),
             'jumlah_hari' => 2,
             'alasan' => fake()->sentence(),
-            'status' => 'DIAJUKAN',
+            'status' => LeaveRequest::STATUS_PENDING_ATASAN,
             'lampiran_path' => null,
             'dibatalkan_pada' => null,
         ];
