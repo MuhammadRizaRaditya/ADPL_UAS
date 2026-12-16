@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Attendance;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\LeaveRequest;
+use App\Services\AttendanceRecap;
 use App\Services\AuditService;
 use App\Support\EmployeeAccess;
 use Carbon\Carbon;
@@ -28,8 +30,9 @@ class AttendanceController extends Controller
                 ->whereBetween('tanggal', $this->rentangBulan($bulan))
                 ->orderByDesc('tanggal')->orderByDesc('id')->get()
             : collect();
+        $rekap = $employee ? AttendanceRecap::untukBulan($bulan, collect([$employee])) : [];
 
-        return view('absensi.index', compact('employee', 'bulan', 'hariIni', 'riwayat'));
+        return view('absensi.index', compact('employee', 'bulan', 'hariIni', 'riwayat', 'rekap'));
     }
 
     public function checkIn(Request $r)
@@ -39,7 +42,22 @@ class AttendanceController extends Controller
             return back()->withErrors(['umum' => 'Akun Anda belum terhubung dengan data karyawan.']);
         }
 
-        $today = now()->toDateString();
+        $sekarang = now();
+        $today = $sekarang->toDateString();
+        if ($sekarang->isWeekend()) {
+            return back()->withErrors(['umum' => 'Check-in tidak tersedia pada akhir pekan.']);
+        }
+        if (DB::table('hari_liburs')->whereDate('tanggal', $today)->exists()) {
+            return back()->withErrors(['umum' => 'Check-in tidak tersedia pada hari libur.']);
+        }
+        $sedangCuti = LeaveRequest::where('employee_id', $employee->id)
+            ->where('status', LeaveRequest::STATUS_APPROVED)
+            ->whereDate('mulai', '<=', $today)
+            ->whereDate('selesai', '>=', $today)
+            ->exists();
+        if ($sedangCuti) {
+            return back()->withErrors(['umum' => 'Anda sedang cuti disetujui hari ini.']);
+        }
         if (Attendance::where('employee_id', $employee->id)->whereDate('tanggal', $today)->exists()) {
             return back()->withErrors(['umum' => 'Anda sudah check-in hari ini.']);
         }
@@ -104,8 +122,12 @@ class AttendanceController extends Controller
                 ->orderByDesc('tanggal')->orderByDesc('id')
                 ->get()
             : collect();
+        $bawahan = $employee
+            ? Employee::with('user')->where('manager_id', $employee->id)->orderBy('id')->get()
+            : collect();
+        $rekap = AttendanceRecap::untukBulan($bulan, $bawahan);
 
-        return view('absensi.tim', compact('data', 'bulan'));
+        return view('absensi.tim', compact('data', 'bulan', 'rekap'));
     }
 
     // Rekap global HRD dengan filter departemen, bulan, status
@@ -123,6 +145,10 @@ class AttendanceController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $employeesRekap = Employee::with('user')
+            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))
+            ->orderBy('id')->get();
+
         return view('admin.absensi', [
             'data' => $data,
             'departments' => Department::orderBy('nama')->get(),
@@ -131,6 +157,7 @@ class AttendanceController extends Controller
             'bulan' => $bulan,
             'departmentId' => $departmentId,
             'status' => $status,
+            'rekap' => AttendanceRecap::untukBulan($bulan, $employeesRekap),
         ]);
     }
 

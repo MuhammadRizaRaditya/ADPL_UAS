@@ -83,6 +83,7 @@ class HrdMasterDataTest extends TestCase
         $this->assertSame(User::ROLE_KARYAWAN, $user->role);
         $this->assertSame('4001', $user->nik);
         $this->assertTrue($user->aktif);
+        $this->assertTrue($user->must_change_password);
         $this->assertNotSame('Rahasia123', $user->password);
         $this->assertTrue(Hash::check('Rahasia123', $user->password));
 
@@ -94,11 +95,15 @@ class HrdMasterDataTest extends TestCase
         $this->assertSame($payload['manager_id'], $employee->manager_id);
         $this->assertTrue($employee->aktif);
 
-        // 3 jenis cuti aktif hasil seed + Cuti Khusus; Cuti Nonaktif dikecualikan
-        $this->assertSame(4, $employee->leaveBalances()->count());
-        $this->assertSame(5, $employee->leaveBalances()->where('leave_type_id', $khusus->id)->value('kuota'));
+        // 4 jenis cuti aktif (3 seed + Cuti Khusus) x 2 tahun; Cuti Nonaktif dikecualikan
+        $this->assertSame(8, $employee->leaveBalances()->count());
+        $this->assertSame(4, $employee->leaveBalances()->where('tahun', now()->year)->count());
+        $this->assertSame(4, $employee->leaveBalances()->where('tahun', now()->year + 1)->count());
+        $this->assertSame(5, $employee->leaveBalances()
+            ->where('leave_type_id', $khusus->id)->where('tahun', now()->year)->value('kuota'));
         $this->assertSame(12, $employee->leaveBalances()
-            ->whereHas('leaveType', fn ($q) => $q->where('nama', 'Tahunan'))->value('kuota'));
+            ->whereHas('leaveType', fn ($q) => $q->where('nama', 'Tahunan'))
+            ->where('tahun', now()->year + 1)->value('kuota'));
         $this->assertSame(0, $employee->leaveBalances()
             ->whereHas('leaveType', fn ($q) => $q->where('nama', 'Cuti Nonaktif'))->count());
 
@@ -233,6 +238,35 @@ class HrdMasterDataTest extends TestCase
         $this->assertTrue($employee->fresh()->aktif);
         $this->assertTrue($andi->fresh()->aktif);
         $this->assertNull($employee->fresh()->tanggal_keluar);
+    }
+
+    public function test_hrd_tidak_bisa_menonaktifkan_diri_hrd_terakhir_dan_atasan_bersubordinate(): void
+    {
+        $hrd = $this->user('hrd');
+        $budi = $this->user('budi');
+
+        $this->actingAs($hrd)->post('/admin/karyawan/'.$hrd->employee->id.'/toggle')
+            ->assertSessionHasErrors('umum');
+        $this->assertTrue($hrd->employee->fresh()->aktif);
+
+        // Atasan dengan bawahan langsung tidak dapat dinonaktifkan
+        $this->actingAs($hrd)->post('/admin/karyawan/'.$budi->employee->id.'/toggle')
+            ->assertSessionHasErrors('umum');
+        $this->assertTrue($budi->employee->fresh()->aktif);
+
+        // Atasan dengan bawahan langsung tidak dapat diubah perannya
+        $payload = $this->payloadUntuk($budi->employee, $budi->employee->manager_id);
+        $payload['role'] = User::ROLE_KARYAWAN;
+        $this->actingAs($hrd)->put('/admin/karyawan/'.$budi->employee->id, $payload)
+            ->assertSessionHasErrors('role');
+        $this->assertSame(User::ROLE_ATASAN, $budi->fresh()->role);
+
+        // HRD aktif terakhir tidak dapat diubah perannya
+        $payloadHrd = $this->payloadUntuk($hrd->employee, null);
+        $payloadHrd['role'] = User::ROLE_KARYAWAN;
+        $this->actingAs($hrd)->put('/admin/karyawan/'.$hrd->employee->id, $payloadHrd)
+            ->assertSessionHasErrors('role');
+        $this->assertSame(User::ROLE_HRD, $hrd->fresh()->role);
     }
 
     public function test_hrd_crud_departemen_dan_audit(): void

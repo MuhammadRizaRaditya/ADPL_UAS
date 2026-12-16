@@ -48,6 +48,11 @@ th,td{text-align:left;padding:.65em .8em;border-bottom:1px solid var(--ln);verti
 .demo{max-width:400px;text-align:center;margin-top:1rem;font-size:.85rem;color:var(--mu)}.demo button{margin:.2rem .2rem 0}
 dialog{border:1px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--ink);max-width:640px;width:92vw}
 .navbtn{width:100%}button[disabled],button[aria-busy=true]{opacity:.65;cursor:wait}
+.usr-menu{position:relative}.usr-menu summary{list-style:none;cursor:pointer}.usr-menu summary::-webkit-details-marker{display:none}
+.profile-menu{position:absolute;right:0;top:calc(100% + .4rem);background:var(--sf);border:1px solid var(--ln);border-radius:10px;min-width:180px;padding:.4rem;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:20;display:flex;flex-direction:column;gap:.2rem}
+.profile-menu a,.profile-menu button{display:block;width:100%;text-align:left;padding:.6em .8em;border:0;border-radius:8px;background:transparent;color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer}
+.profile-menu a:hover,.profile-menu button:hover{background:var(--ac2);color:var(--ac)}
+.profile-menu form{margin:0}
 @media(max-width:800px){.shell,.row{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:.5rem}nav .brand{display:none}nav button{white-space:nowrap}nav .navbtn{width:auto}nav button:last-child{margin:0}.top{justify-content:space-between}.inf{grid-template-columns:auto 1fr}.lcard{padding:1.2rem}}
 @media(max-width:480px){main{padding:.75rem}.card{padding:.9rem}.grid{grid-template-columns:1fr}h2{font-size:1.25rem}}
 @media print{nav,.np,.top,#toast{display:none!important}.shell{display:block}body{background:#fff;color:#000}}

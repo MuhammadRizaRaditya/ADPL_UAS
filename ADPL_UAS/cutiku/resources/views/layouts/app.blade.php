@@ -10,7 +10,7 @@ $nn = \App\Models\Notifikasi::where('user_id', $u->id)->count();
 <div class="shell"><nav aria-label="Navigasi utama"><div class="brand">@include('partials.logo')CutiKu</div>
 @foreach($menu as $m)@if(in_array($u->role, explode(',', $m[3]), true))<a href="/{{ $m[1] }}" style="text-decoration:none"><button type="button" class="navbtn {{ request()->is($m[1]) ? 'on' : '' }}">@include('partials.ico',['k'=>$m[0]]){{ $m[2] }}</button></a>@endif @endforeach
 <form method="POST" action="/logout">@csrf<button class="navbtn" type="submit">@include('partials.ico',['k'=>'out'])Keluar</button></form></nav>
-<main><div class="top"><a class="bell" href="/dashboard" aria-label="Notifikasi">@include('partials.ico',['k'=>'bell','z'=>22])@if($nn)<i>{{ $nn }}</i>@endif</a><div class="usr">@include('partials.avatar',['z'=>32])<span>{{ $u->name }}</span></div></div>
+<main><div class="top"><a class="bell" href="/dashboard" aria-label="Notifikasi">@include('partials.ico',['k'=>'bell','z'=>22])@if($nn)<i>{{ $nn }}</i>@endif</a><details class="usr-menu"><summary class="usr" aria-label="Menu profil {{ $u->name }}">@include('partials.avatar',['z'=>32])<span>{{ $u->name }}</span></summary><div class="profile-menu"><a href="/profil">Profil Saya</a><form method="POST" action="/logout">@csrf<button type="submit">Keluar</button></form></div></details></div>
 @if(session('ok'))<div class="msg ok" role="status">&#10003; {{ session('ok') }}</div>@endif @if(session('warn'))<div class="msg warn" role="alert">{{ session('warn') }}</div>@endif
 @foreach($errors->all() as $e)<div class="msg err" role="alert">{{ $e }}</div>@endforeach
 @yield('isi')</main></div></body></html>

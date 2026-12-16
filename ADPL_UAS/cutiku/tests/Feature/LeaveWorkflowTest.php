@@ -118,6 +118,56 @@ class LeaveWorkflowTest extends TestCase
         $this->assertSame(1, LeaveRequest::count());
     }
 
+    public function test_aturan_masa_kerja_dan_validasi_tanggal_cuti_tahunan(): void
+    {
+        $andi = $this->user('andi');
+        $dewi = $this->user('dewi');
+        $ekonomi = $this->payload();
+
+        $andi->employee->update(['tanggal_masuk' => '2026-01-01']);
+        $this->actingAs($andi)->post('/ajukan', $ekonomi)->assertSessionHasErrors('mulai');
+
+        $andi->employee->update(['tanggal_masuk' => null]);
+        $this->actingAs($andi)->post('/ajukan', $ekonomi)->assertSessionHasErrors('mulai');
+
+        // Tepat 12 bulan masa kerja diterima
+        $andi->employee->update(['tanggal_masuk' => '2025-12-21']);
+        $this->actingAs($andi)->post('/ajukan', $ekonomi)
+            ->assertRedirect('/riwayat')->assertSessionHasNoErrors();
+        $this->assertSame(1, LeaveRequest::count());
+
+        // Tanggal lampau ditolak
+        $this->actingAs($dewi)->post('/ajukan', $this->payload([
+            'mulai' => '2026-12-15', 'selesai' => '2026-12-15',
+        ]))->assertSessionHasErrors('mulai');
+
+        // Lintas tahun ditolak
+        $this->actingAs($dewi)->post('/ajukan', $this->payload([
+            'mulai' => '2026-12-31', 'selesai' => '2027-01-04',
+        ]))->assertSessionHasErrors('selesai');
+
+        $this->assertSame(1, LeaveRequest::count());
+    }
+
+    public function test_routing_ke_hrd_untuk_atasan_dan_atasan_nonaktif(): void
+    {
+        $budi = $this->user('budi');
+        $wulan = $this->user('wulan');
+        $budi->employee->update(['manager_id' => $wulan->employee->id]);
+
+        $this->actingAs($budi)->post('/ajukan', $this->payload())
+            ->assertRedirect('/riwayat')->assertSessionHasNoErrors();
+        $this->assertSame(LeaveRequest::STATUS_PENDING_HRD,
+            LeaveRequest::where('employee_id', $budi->employee->id)->firstOrFail()->status);
+
+        $budi->update(['aktif' => false]);
+        $this->actingAs($this->user('andi'))->post('/ajukan', $this->payload([
+            'mulai' => '2026-12-28', 'selesai' => '2026-12-29',
+        ]))->assertRedirect('/riwayat')->assertSessionHasNoErrors();
+        $this->assertSame(LeaveRequest::STATUS_PENDING_HRD,
+            LeaveRequest::where('employee_id', $this->user('andi')->employee->id)->firstOrFail()->status);
+    }
+
     public function test_hitung_hari_kerja_mengabaikan_akhir_pekan_dan_hari_libur(): void
     {
         DB::table('hari_liburs')->insert(['tanggal' => '2026-12-21', 'keterangan' => 'Libur uji']);

@@ -19,6 +19,7 @@
 @endif
 </div>
 @endif
+@include('absensi._rekap', ['rekap' => $rekap, 'bulan' => $bulan])
 <form class="card" method="GET" action="/absensi">
 <div class="row"><div><label for="bulan">Filter bulan</label><input id="bulan" type="month" name="bulan" value="{{ $bulan }}"></div></div>
 <p><button class="btn o" type="submit">Tampilkan</button> <a class="btn o s" href="/absensi" style="text-decoration:none">Bulan ini</a></p>

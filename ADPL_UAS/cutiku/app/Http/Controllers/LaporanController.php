@@ -140,9 +140,22 @@ class LaporanController extends Controller
             fwrite($f, "\xEF\xBB\xBF");
             fputcsv($f, $headers);
             foreach ($rows as $row) {
-                fputcsv($f, $row);
+                fputcsv($f, array_map(fn ($nilai) => $this->amanCsv($nilai), $row));
             }
             fclose($f);
         }, $namaFile, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function amanCsv(mixed $nilai): mixed
+    {
+        if (! is_string($nilai)) {
+            return $nilai;
+        }
+        $trim = ltrim($nilai);
+        if ($trim !== '' && in_array($trim[0], ['=', '+', '-', '@'], true)) {
+            return "'".$nilai;
+        }
+
+        return $nilai;
     }
 }

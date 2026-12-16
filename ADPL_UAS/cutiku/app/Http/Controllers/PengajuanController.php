@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\User;
 use App\Services\AuditService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -63,6 +64,19 @@ class PengajuanController extends Controller
 
         $mulai = Carbon::parse($data['mulai'])->toDateString();
         $selesai = Carbon::parse($data['selesai'])->toDateString();
+        if ($mulai < now()->toDateString()) {
+            throw ValidationException::withMessages(['mulai' => 'Tanggal mulai tidak boleh sudah lewat.']);
+        }
+        if (substr($mulai, 0, 4) !== substr($selesai, 0, 4)) {
+            throw ValidationException::withMessages(['selesai' => 'Cuti lintas tahun belum didukung.']);
+        }
+        if ($jenis->tahunan) {
+            $tanggalMasuk = $employee->tanggal_masuk;
+            if (! $tanggalMasuk || $tanggalMasuk->copy()->addYear()->gt(Carbon::parse($mulai))) {
+                throw ValidationException::withMessages(['mulai' => 'Cuti tahunan baru berlaku setelah 12 bulan masa kerja.']);
+            }
+        }
+
         $jumlahHari = LeaveRequest::hitungHariKerja($mulai, $selesai);
         if ($jumlahHari < 1) {
             throw ValidationException::withMessages(['selesai' => 'Rentang tanggal tidak mengandung hari kerja.']);
@@ -86,9 +100,11 @@ class PengajuanController extends Controller
             }
         }
 
-        $status = $employee->manager_id
-            ? LeaveRequest::STATUS_PENDING_ATASAN
-            : LeaveRequest::STATUS_PENDING_HRD;
+        $manager = $employee->manager;
+        $punyaAtasanAktif = $manager && $manager->user && $manager->user->aktif;
+        $status = ($r->user()->role === User::ROLE_ATASAN || ! $punyaAtasanAktif)
+            ? LeaveRequest::STATUS_PENDING_HRD
+            : LeaveRequest::STATUS_PENDING_ATASAN;
         $path = $r->hasFile('lampiran') ? $r->file('lampiran')->store('lampiran') : null;
 
         $leave = DB::transaction(function () use ($employee, $jenis, $mulai, $selesai, $jumlahHari, $data, $status, $path) {

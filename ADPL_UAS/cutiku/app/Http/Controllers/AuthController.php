@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LeaveBalance;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,6 +68,15 @@ class AuthController extends Controller
     // UC-02: profil dan saldo
     public function profil()
     {
-        return view('profil', ['saldo' => Auth::user()->saldoTahun(now()->year)]);
+        $user = Auth::user();
+        $employee = $user->employee;
+        $saldo = $employee
+            ? LeaveBalance::with('leaveType')
+                ->where('employee_id', $employee->id)
+                ->where('tahun', now()->year)
+                ->orderBy('id')->get()
+            : collect();
+
+        return view('profil', ['saldo' => $saldo]);
     }
 }

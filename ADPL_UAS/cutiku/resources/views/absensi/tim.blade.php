@@ -4,6 +4,7 @@
 <div class="row"><div><label for="bulan">Filter bulan</label><input id="bulan" type="month" name="bulan" value="{{ $bulan }}"></div></div>
 <p><button class="btn o" type="submit">Tampilkan</button> <a class="btn o s" href="/absensi/tim" style="text-decoration:none">Bulan ini</a></p>
 </form>
+@include('absensi._rekap', ['rekap' => $rekap, 'bulan' => $bulan])
 <div class="card"><div class="tw"><table><thead><tr><th>Karyawan</th><th>Departemen</th><th>Tanggal</th><th>Jam masuk</th><th>Jam keluar</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>
 @forelse($data as $a)<tr>
 <td>{{ $a->employee->user->name ?? '-' }}</td>

@@ -67,6 +67,7 @@ class EmployeeController extends Controller
                 'role' => $data['role'],
                 'tanggal_masuk' => $data['tanggal_masuk'],
                 'aktif' => true,
+                'must_change_password' => true,
             ]);
 
             $employee = Employee::create([
@@ -80,11 +81,14 @@ class EmployeeController extends Controller
                 'aktif' => true,
             ]);
 
+            $tahunSekarang = now()->year;
             foreach (LeaveType::where('aktif', true)->orderBy('id')->get() as $jenis) {
-                LeaveBalance::firstOrCreate(
-                    ['employee_id' => $employee->id, 'leave_type_id' => $jenis->id, 'tahun' => now()->year],
-                    ['kuota' => $jenis->kuota]
-                );
+                foreach ([$tahunSekarang, $tahunSekarang + 1] as $tahun) {
+                    LeaveBalance::firstOrCreate(
+                        ['employee_id' => $employee->id, 'leave_type_id' => $jenis->id, 'tahun' => $tahun],
+                        ['kuota' => $jenis->kuota]
+                    );
+                }
             }
 
             AuditService::log_audit('CREATE', $employee, [], $this->snapshot($employee));
@@ -114,6 +118,17 @@ class EmployeeController extends Controller
                 ? 'Karyawan tidak dapat menjadi atasan dirinya sendiri.'
                 : 'Penunjukan atasan menciptakan siklus hierarki.';
             throw ValidationException::withMessages(['manager_id' => $pesan]);
+        }
+
+        $roleLama = $employee->user->role;
+        if ($data['role'] !== $roleLama) {
+            if ($employee->subordinates()->exists()) {
+                throw ValidationException::withMessages(['role' => 'Peran tidak dapat diubah karena karyawan masih memiliki bawahan langsung.']);
+            }
+            if ($roleLama === User::ROLE_HRD
+                && User::where('role', User::ROLE_HRD)->where('aktif', true)->count() <= 1) {
+                throw ValidationException::withMessages(['role' => 'HRD aktif terakhir tidak dapat diubah perannya.']);
+            }
         }
 
         DB::transaction(function () use ($data, $employee) {
@@ -149,6 +164,19 @@ class EmployeeController extends Controller
     public function toggleAktif(Request $r, Employee $employee)
     {
         $this->pastikanAkses($r->user(), $employee);
+
+        if ($employee->aktif) {
+            if ($employee->user_id === $r->user()->id) {
+                return back()->withErrors(['umum' => 'Anda tidak dapat menonaktifkan akun sendiri.']);
+            }
+            if ($employee->user->role === User::ROLE_HRD
+                && User::where('role', User::ROLE_HRD)->where('aktif', true)->count() <= 1) {
+                return back()->withErrors(['umum' => 'HRD aktif terakhir tidak dapat dinonaktifkan.']);
+            }
+            if ($employee->subordinates()->exists()) {
+                return back()->withErrors(['umum' => 'Karyawan tidak dapat dinonaktifkan karena masih memiliki bawahan langsung.']);
+            }
+        }
 
         DB::transaction(function () use ($employee) {
             $lama = $this->snapshot($employee);

@@ -301,6 +301,34 @@ class DashboardReportTest extends TestCase
         $this->assertStringNotContainsString('Eko Saputra', $sheet);
     }
 
+    public function test_ekspor_csv_menetralkan_formula_injection(): void
+    {
+        $this->seedLaporanData();
+        $jenis = $this->jenis('Tahunan');
+        foreach ([
+            'andi' => '=1+1',
+            'dewi' => '+cmd',
+            'tika' => '-cmd',
+            'eko' => '@cmd',
+        ] as $username => $alasan) {
+            $this->buatCuti($this->user($username)->employee, $jenis, '2026-12-15', '2026-12-15', LeaveRequest::STATUS_APPROVED, [
+                'alasan' => $alasan,
+            ]);
+        }
+
+        $res = $this->actingAs($this->user('hrd'))
+            ->get('/laporan/cuti/export?format=csv&awal=2026-12-01&akhir=2026-12-31');
+        $res->assertOk();
+        $content = $res->streamedContent();
+
+        $this->assertStringContainsString("'=1+1", $content);
+        $this->assertStringContainsString("'+cmd", $content);
+        $this->assertStringContainsString("'-cmd", $content);
+        $this->assertStringContainsString("'@cmd", $content);
+        $this->assertStringContainsString('Cuti Andi Des', $content);
+        $this->assertStringNotContainsString("\n=1+1", $content);
+    }
+
     private function bacaSheetXlsx(string $binary): string
     {
         $tmp = tempnam(sys_get_temp_dir(), 'cutiku-test-xlsx-');

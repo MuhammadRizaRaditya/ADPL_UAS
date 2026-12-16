@@ -8,6 +8,7 @@
 </div>
 <p><button class="btn o" type="submit">Terapkan</button> <a class="btn o s" href="/admin/absensi" style="text-decoration:none">Reset</a></p>
 </form>
+@include('absensi._rekap', ['rekap' => $rekap, 'bulan' => $bulan])
 <form class="card" method="POST" action="/admin/absensi/koreksi">@csrf
 <h3>Koreksi / Tambah Absensi Manual</h3>
 <div class="row">

@@ -5,9 +5,13 @@ namespace Tests\Feature;
 use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Department;
+use App\Models\Employee;
+use App\Models\LeaveRequest;
+use App\Models\LeaveType;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -100,6 +104,85 @@ class AttendanceTest extends TestCase
         $this->actingAs($this->user('andi'))->post('/absensi/check-in');
         $this->assertSame(Attendance::STATUS_TELAT,
             Attendance::where('employee_id', $this->user('andi')->employee->id)->firstOrFail()->status);
+    }
+
+    public function test_check_in_ditolak_pada_akhir_pekan_dan_hari_libur(): void
+    {
+        $this->travelTo('2026-12-19 08:00:00'); // Sabtu
+        $this->actingAs($this->user('andi'))->post('/absensi/check-in')->assertSessionHasErrors('umum');
+        $this->assertSame(0, Attendance::count());
+
+        DB::table('hari_liburs')->insert(['tanggal' => '2026-12-17', 'keterangan' => 'Libur uji']);
+        $this->travelTo('2026-12-17 08:00:00'); // Kamis, libur
+        $this->actingAs($this->user('andi'))->post('/absensi/check-in')->assertSessionHasErrors('umum');
+        $this->assertSame(0, Attendance::count());
+    }
+
+    public function test_check_in_ditolak_saat_cuti_approved_dan_cuti_pending_tidak_memblokir(): void
+    {
+        $this->travelTo('2026-12-16 08:00:00');
+        $jenis = LeaveType::where('nama', 'Tahunan')->firstOrFail();
+
+        LeaveRequest::create([
+            'employee_id' => $this->user('andi')->employee->id,
+            'leave_type_id' => $jenis->id,
+            'mulai' => '2026-12-16', 'selesai' => '2026-12-16',
+            'jumlah_hari' => 1, 'alasan' => 'Cuti approved', 'status' => LeaveRequest::STATUS_APPROVED,
+        ]);
+        $this->actingAs($this->user('andi'))->post('/absensi/check-in')->assertSessionHasErrors('umum');
+        $this->assertSame(0, Attendance::where('employee_id', $this->user('andi')->employee->id)->count());
+
+        $dewi = $this->user('dewi');
+        LeaveRequest::create([
+            'employee_id' => $dewi->employee->id,
+            'leave_type_id' => $jenis->id,
+            'mulai' => '2026-12-16', 'selesai' => '2026-12-16',
+            'jumlah_hari' => 1, 'alasan' => 'Cuti pending', 'status' => LeaveRequest::STATUS_PENDING_ATASAN,
+        ]);
+        $this->actingAs($dewi)->post('/absensi/check-in')->assertSessionHasNoErrors();
+        $this->assertSame(1, Attendance::where('employee_id', $dewi->employee->id)->count());
+    }
+
+    public function test_rekap_turunan_menghitung_cuti_alpa_konflik_dan_abaikan_libur_akhir_pekan_masa_depan(): void
+    {
+        $this->travelTo('2026-12-16 10:00:00');
+        DB::table('hari_liburs')->insert(['tanggal' => '2026-12-15', 'keterangan' => 'Libur uji']);
+
+        $andi = $this->user('andi');
+        $jenis = LeaveType::where('nama', 'Tahunan')->firstOrFail();
+        LeaveRequest::create([
+            'employee_id' => $andi->employee->id,
+            'leave_type_id' => $jenis->id,
+            'mulai' => '2026-12-16', 'selesai' => '2026-12-16',
+            'jumlah_hari' => 1, 'alasan' => 'Cuti', 'status' => LeaveRequest::STATUS_APPROVED,
+        ]);
+        $this->buatAbsensi('andi', '2026-12-16', ['status' => Attendance::STATUS_HADIR]); // konflik HADIR vs CUTI
+        $karyawanBaru = Employee::factory()->create(['tanggal_masuk' => '2026-12-16', 'tanggal_keluar' => null]);
+
+        $hrd = $this->user('hrd');
+        $res = $this->actingAs($hrd)->get('/admin/absensi?bulan=2026-12');
+        $res->assertOk()->assertSee('Rekap Kehadiran Bulanan')->assertViewHas('rekap', function ($rekap) use ($andi, $karyawanBaru) {
+            $r = $rekap[$andi->employee->id];
+            $baru = $rekap[$karyawanBaru->id];
+
+            return $rekap[$andi->employee->id]['harian']['2026-12-16'] === 'CUTI'
+                && $r['ringkasan']['CUTI'] === 1
+                && $r['ringkasan']['KONFLIK'] === 1
+                && $r['ringkasan']['HADIR'] === 0
+                && $r['harian']['2026-12-14'] === 'ALPA' // Senin lampau tanpa catatan
+                && $r['harian']['2026-12-15'] === null // hari libur
+                && $r['harian']['2026-12-19'] === null // Sabtu
+                && $r['harian']['2026-12-17'] === null // masa depan
+                && $baru['harian']['2026-12-14'] === null // sebelum tanggal masuk
+                && $baru['ringkasan']['ALPA'] === 0;
+        });
+
+        $this->actingAs($andi)->get('/absensi?bulan=2026-12')
+            ->assertViewHas('rekap', fn ($r) => count($r) === 1 && isset($r[$andi->employee->id]));
+
+        $budi = $this->user('budi');
+        $this->actingAs($budi)->get('/absensi/tim?bulan=2026-12')
+            ->assertViewHas('rekap', fn ($r) => count($r) === 3 && ! isset($r[$this->user('tika')->employee->id]));
     }
 
     public function test_check_in_ganda_ditolak(): void

@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Employee;
+use App\Models\LeaveBalance;
+use App\Models\LeaveType;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,6 +106,16 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_menu_profil_dashboard_memiliki_tombol_logout(): void
+    {
+        $res = $this->actingAs(User::where('username', 'andi')->firstOrFail())->get('/dashboard');
+        $res->assertOk()
+            ->assertSee('class="usr-menu"', false)
+            ->assertSee('action="/logout"', false)
+            ->assertSee('Keluar')
+            ->assertSee('/profil', false);
+    }
+
     public function test_logout_mengakhiri_sesi_dan_mengembalikan_ke_login(): void
     {
         $this->actingAs(User::where('username', 'andi')->firstOrFail());
@@ -152,6 +165,27 @@ class AuthTest extends TestCase
         $this->post('/login', ['username' => 'andi', 'password' => 'PasswordBaru123'])
             ->assertRedirect('/dashboard');
         $this->assertAuthenticated();
+    }
+
+    public function test_profil_menampilkan_saldo_dari_leave_balances(): void
+    {
+        $user = User::factory()->create(['role' => User::ROLE_KARYAWAN]);
+        $employee = Employee::factory()->create(['user_id' => $user->id, 'manager_id' => null]);
+        $jenis = LeaveType::where('nama', 'Tahunan')->firstOrFail();
+        LeaveBalance::create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $jenis->id,
+            'tahun' => now()->year,
+            'kuota' => 12,
+            'terpakai' => 3,
+            'dalam_proses' => 0,
+        ]);
+
+        $res = $this->actingAs($user)->get('/profil');
+        $res->assertOk()
+            ->assertSee('Tahunan')
+            ->assertDontSee('Saldo belum tersedia');
+        $res->assertViewHas('saldo', fn ($s) => $s->count() === 1 && $s->first()->sisa() === 9);
     }
 
     public function test_hrd_reset_password_membuka_kunci_dan_mewajibkan_ganti_password(): void
