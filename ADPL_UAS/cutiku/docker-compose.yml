@@ -1,0 +1,55 @@
+services:
+  app:
+    build:
+      context: .
+      target: app
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: CutiKu
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      APP_TIMEZONE: Asia/Jakarta
+      JAM_BATAS_MASUK: ${JAM_BATAS_MASUK:-09:00}
+      SALDO_MENIPIS: ${SALDO_MENIPIS:-2}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: cutiku
+      DB_USERNAME: cutiku
+      DB_PASSWORD: ${DB_PASSWORD:-cutiku}
+      SESSION_DRIVER: database
+      SESSION_LIFETIME: "30"
+      SESSION_SECURE_COOKIE: "false"
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      SEED_PASSWORD: ${SEED_PASSWORD:-password}
+      DEMO_SEED: ${DEMO_SEED:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/up >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: cutiku
+      MYSQL_USER: cutiku
+      MYSQL_PASSWORD: ${DB_PASSWORD:-cutiku}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  db_data:
