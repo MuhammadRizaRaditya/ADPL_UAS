@@ -1,12 +1,14 @@
 <?php
 
-use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\LeaveTypeController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PersetujuanController;
+use App\Http\Controllers\PositionController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -35,13 +37,29 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role_required:HRD')->group(function () {
         Route::get('/laporan', [LaporanController::class, 'index']);
-        Route::get('/admin/karyawan', [AdminController::class, 'karyawan']);
-        Route::post('/admin/karyawan', [AdminController::class, 'simpanKaryawan']);
-        Route::post('/admin/karyawan/{id}/toggle', [AdminController::class, 'toggle']);
-        Route::post('/admin/divisi/{id}', [AdminController::class, 'divisi']);
-        Route::get('/admin/jenis', [AdminController::class, 'jenis']);
-        Route::post('/admin/jenis/{id}', [AdminController::class, 'simpanJenis']);
-        Route::post('/admin/saldo', [AdminController::class, 'inisialisasi']);
+
+        Route::get('/admin/karyawan', [EmployeeController::class, 'index']);
+        Route::get('/admin/karyawan/create', [EmployeeController::class, 'create']);
+        Route::post('/admin/karyawan', [EmployeeController::class, 'store']);
+        Route::get('/admin/karyawan/{employee}/edit', [EmployeeController::class, 'edit']);
+        Route::put('/admin/karyawan/{employee}', [EmployeeController::class, 'update']);
+        Route::post('/admin/karyawan/{employee}/toggle', [EmployeeController::class, 'toggleAktif']);
+
+        Route::get('/admin/departemen', [DepartmentController::class, 'index']);
+        Route::post('/admin/departemen', [DepartmentController::class, 'store']);
+        Route::put('/admin/departemen/{department}', [DepartmentController::class, 'update']);
+        Route::delete('/admin/departemen/{department}', [DepartmentController::class, 'destroy']);
+
+        Route::get('/admin/jabatan', [PositionController::class, 'index']);
+        Route::post('/admin/jabatan', [PositionController::class, 'store']);
+        Route::put('/admin/jabatan/{position}', [PositionController::class, 'update']);
+        Route::delete('/admin/jabatan/{position}', [PositionController::class, 'destroy']);
+
+        Route::get('/admin/jenis', [LeaveTypeController::class, 'index']);
+        Route::post('/admin/jenis', [LeaveTypeController::class, 'store']);
+        Route::put('/admin/jenis/{leaveType}', [LeaveTypeController::class, 'update']);
+        Route::delete('/admin/jenis/{leaveType}', [LeaveTypeController::class, 'destroy']);
+
         Route::post('/admin/employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])->name('employees.reset-password');
     });
 });

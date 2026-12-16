@@ -59,4 +59,27 @@ class Employee extends Model
     {
         return $this->hasMany(LeaveRequest::class);
     }
+
+    /** True bila menjadikan $managerId atasan $employeeId membuat diri sendiri atau siklus. */
+    public static function siklusAtasan(int $employeeId, ?int $managerId): bool
+    {
+        if ($managerId === null) {
+            return false;
+        }
+        if ($managerId === $employeeId) {
+            return true;
+        }
+
+        $dikunjungi = [$employeeId];
+        $current = $managerId;
+        while ($current !== null) {
+            if (in_array($current, $dikunjungi, true)) {
+                return true;
+            }
+            $dikunjungi[] = $current;
+            $current = self::whereKey($current)->value('manager_id');
+        }
+
+        return false;
+    }
 }
