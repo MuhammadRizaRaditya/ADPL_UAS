@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Notifikasi;
-use App\Models\PengajuanCuti;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -64,21 +62,6 @@ class AuthController extends Controller
         $r->session()->regenerateToken();
 
         return redirect('/login');
-    }
-
-    public function dashboard()
-    {
-        $u = Auth::user();
-        $tahunan = $u->role === User::ROLE_HRD ? null : $u->saldoTahun(now()->year)->first(fn ($s) => $s->jenis->tahunan);
-
-        return view('dashboard', [
-            'tahunan' => $tahunan,
-            'berjalan' => $u->pengajuan()->whereIn('status', ['DIAJUKAN', 'DISETUJUI_ATASAN'])->count(),
-            'menunggu' => PengajuanCuti::menunggu($u)->count(),
-            'karyawan' => User::where('role', '!=', User::ROLE_HRD)->where('aktif', true)->count(),
-            'disetujui' => PengajuanCuti::where('status', 'DISETUJUI')->count(),
-            'notif' => Notifikasi::where('user_id', $u->id)->latest()->take(6)->get(),
-        ]);
     }
 
     // UC-02: profil dan saldo

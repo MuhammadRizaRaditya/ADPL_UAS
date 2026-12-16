@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LaporanController;
@@ -21,7 +22,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::post('/password', [PasswordController::class, 'update'])->name('password.update');
 
-    Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/profil', [AuthController::class, 'profil']);
     Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
 
@@ -44,6 +45,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role_required:HRD')->group(function () {
         Route::get('/laporan', [LaporanController::class, 'index']);
+        Route::get('/laporan/absensi/export', [LaporanController::class, 'exportAbsensi']);
+        Route::get('/laporan/cuti/export', [LaporanController::class, 'exportCuti']);
 
         Route::post('/persetujuan/{id}/override', [PersetujuanController::class, 'override']);
 
