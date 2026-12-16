@@ -9,14 +9,36 @@ class User extends Authenticatable
 {
     use HasFactory;
 
+    public const ROLE_KARYAWAN = 'KARYAWAN';
+
+    public const ROLE_ATASAN = 'ATASAN';
+
+    public const ROLE_HRD = 'HRD';
+
+    public const ROLES = [self::ROLE_KARYAWAN, self::ROLE_ATASAN, self::ROLE_HRD];
+
     protected $fillable = [
         'name', 'username', 'nik', 'password', 'role', 'divisi_id',
         'tanggal_masuk', 'aktif', 'percobaan_gagal',
+        'must_change_password', 'terkunci_sampai',
+    ];
+
+    protected $attributes = [
+        'role' => self::ROLE_KARYAWAN,
+        'aktif' => true,
+        'percobaan_gagal' => 0,
+        'must_change_password' => false,
     ];
 
     protected $hidden = ['password', 'remember_token'];
 
-    protected $casts = ['password' => 'hashed', 'aktif' => 'boolean', 'tanggal_masuk' => 'date'];
+    protected $casts = [
+        'password' => 'hashed',
+        'aktif' => 'boolean',
+        'must_change_password' => 'boolean',
+        'tanggal_masuk' => 'date',
+        'terkunci_sampai' => 'datetime',
+    ];
 
     public function divisi()
     {

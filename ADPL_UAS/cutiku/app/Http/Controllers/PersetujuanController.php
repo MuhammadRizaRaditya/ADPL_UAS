@@ -17,7 +17,7 @@ class PersetujuanController extends Controller
             ['catatan.required_if' => 'Catatan penolakan wajib diisi.']);
         DB::transaction(function () use ($r, $u, $id) {
             $p = PengajuanCuti::menunggu($u)->lockForUpdate()->findOrFail($id); // 404 bila bukan haknya (BR-05)
-            $level = $u->role === 'hrd' ? 2 : 1;
+            $level = $u->role === User::ROLE_HRD ? 2 : 1;
             $j = $p->jenis;
             $saldo = SaldoCuti::where(['user_id' => $p->user_id, 'jenis_cuti_id' => $j->id, 'tahun' => $p->mulai->year])->first();
             PersetujuanCuti::create(['pengajuan_cuti_id' => $p->id, 'user_id' => $u->id, 'level' => $level,
@@ -28,7 +28,7 @@ class PersetujuanController extends Controller
                 $p->user->notif("Pengajuan #{$p->id} ditolak {$u->name}. {$r->catatan}");
             } elseif ($level === 1) {
                 $p->update(['status' => 'DISETUJUI_ATASAN']);
-                foreach (User::where('role', 'hrd')->get() as $h) $h->notif("Pengajuan #{$p->id} dari {$p->user->name} menunggu persetujuan final.");
+                foreach (User::where('role', User::ROLE_HRD)->get() as $h) $h->notif("Pengajuan #{$p->id} dari {$p->user->name} menunggu persetujuan final.");
                 $p->user->notif("Pengajuan #{$p->id} disetujui atasan, diteruskan ke HRD.");
             } else {
                 $p->update(['status' => 'DISETUJUI']);

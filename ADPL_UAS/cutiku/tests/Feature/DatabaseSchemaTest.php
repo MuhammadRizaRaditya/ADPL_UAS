@@ -139,16 +139,16 @@ class DatabaseSchemaTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(1, User::where('role', 'hrd')->count());
-        $this->assertSame(2, User::where('role', 'atasan')->count());
-        $this->assertSame(6, User::where('role', 'karyawan')->count());
+        $this->assertSame(1, User::where('role', User::ROLE_HRD)->count());
+        $this->assertSame(2, User::where('role', User::ROLE_ATASAN)->count());
+        $this->assertSame(6, User::where('role', User::ROLE_KARYAWAN)->count());
         $this->assertSame(3, Department::count());
         $this->assertSame(3, LeaveType::whereIn('nama', ['Tahunan', 'Sakit', 'Izin'])->count());
         $this->assertSame(9, Employee::count());
         $this->assertSame(6, Employee::whereNotNull('manager_id')->count());
 
         foreach (Employee::whereNotNull('manager_id')->get() as $staff) {
-            $this->assertSame('atasan', $staff->manager->user->role);
+            $this->assertSame(User::ROLE_ATASAN, $staff->manager->user->role);
         }
 
         $this->assertSame(27, LeaveBalance::count());

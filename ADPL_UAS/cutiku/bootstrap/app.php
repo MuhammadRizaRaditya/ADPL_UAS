@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountReady;
+use App\Http\Middleware\RoleRequired;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,7 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias(['role_required' => RoleRequired::class]);
+        $middleware->web(append: [EnsureAccountReady::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

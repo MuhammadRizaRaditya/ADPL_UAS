@@ -2,9 +2,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{ asset('css/cutiku.css') }}"></head><body>
 @php
 $u = auth()->user();
-$menu = [['dash','dashboard','Dashboard','karyawan,atasan,hrd'],['profil','profil','Profil & Saldo Cuti','karyawan,atasan'],['ajukan','ajukan','Ajukan Cuti','karyawan,atasan'],
-['riwayat','riwayat','Riwayat & Status Pengajuan','karyawan,atasan'],['setuju','persetujuan','Persetujuan Cuti','atasan,hrd'],['kal','kalender','Kalender Divisi','atasan'],
-['lap','laporan','Laporan Cuti','hrd'],['kry','admin/karyawan','Data Karyawan & Divisi','hrd'],['jns','admin/jenis','Jenis Cuti & Saldo','hrd']];
+$menu = [['dash','dashboard','Dashboard','KARYAWAN,ATASAN,HRD'],['profil','profil','Profil & Saldo Cuti','KARYAWAN,ATASAN,HRD'],['profil','password','Ubah Password','KARYAWAN,ATASAN,HRD'],['ajukan','ajukan','Ajukan Cuti','KARYAWAN,ATASAN'],
+['riwayat','riwayat','Riwayat & Status Pengajuan','KARYAWAN,ATASAN'],['setuju','persetujuan','Persetujuan Cuti','ATASAN,HRD'],['kal','kalender','Kalender Divisi','ATASAN'],
+['lap','laporan','Laporan Cuti','HRD'],['kry','admin/karyawan','Data Karyawan & Divisi','HRD'],['jns','admin/jenis','Jenis Cuti & Saldo','HRD']];
 $nn = \App\Models\Notifikasi::where('user_id', $u->id)->count();
 @endphp
 <div class="shell"><nav><div class="brand">@include('partials.logo')CutiKu</div>

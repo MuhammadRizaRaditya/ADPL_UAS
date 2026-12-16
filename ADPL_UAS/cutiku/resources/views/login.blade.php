@@ -7,5 +7,5 @@
 <label for="lp" class="sm mu" style="font-weight:500">Password</label><input id="lp" type="password" name="password" placeholder="Password" autocomplete="current-password">
 @foreach($errors->all() as $e)<div class="msg err">{{ $e }}</div>@endforeach
 <p style="margin:1rem 0 0"><button class="btn w" type="submit">Login</button></p></form>
-<a class="lk" href="#" onclick="alert('Hubungi Admin HRD untuk mereset password.');return false">Lupa password?</a><p class="ft">© {{ date('Y') }} CutiKu. Semua hak dilindungi.</p></div>
-<div class="demo">Akun uji: hrd/hrd123 · budi/budi123 (atasan) · andi/andi123 (karyawan)</div></div></body></html>
+<p class="sm mu" style="margin:.6rem 0 0">Lupa password? Hubungi Admin HRD untuk reset password.</p><p class="ft">© {{ date('Y') }} CutiKu. Semua hak dilindungi.</p></div>
+<div class="demo">Akun uji: hrd, budi (atasan), andi (karyawan) &mdash; password: password</div></div></body></html>

@@ -1,6 +1,6 @@
 @extends('layouts.app')@section('isi')
 @php $u = auth()->user(); @endphp
-<h2>Persetujuan Cuti</h2><p class="mu">{{ $u->role == 'atasan' ? 'Tingkat 1 – divisi ' . $u->divisi->nama : 'Tingkat 2 – persetujuan final' }}</p>
+<h2>Persetujuan Cuti</h2><p class="mu">{{ $u->role == 'ATASAN' ? 'Tingkat 1 – divisi ' . $u->divisi->nama : 'Tingkat 2 – persetujuan final' }}</p>
 @forelse($data as $p)@php $d = $p->user->divisi; $hadir = $d->hadir($p->mulai, $p->selesai, $p->user_id); $bentrok = $d->cutiNama($p->mulai, $p->selesai, $p->user_id); @endphp
 <form class="card" method="POST" action="/persetujuan/{{ $p->id }}">@csrf
 <h3>{{ $p->user->name }} · {{ $p->jenis->nama }} <span class="st {{ $p->kelas }}">{{ $p->label }}</span></h3>

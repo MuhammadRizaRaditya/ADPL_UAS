@@ -22,7 +22,7 @@ class UserFactory extends Factory
             'username' => fake()->unique()->userName(),
             'nik' => fake()->unique()->numerify('EMP-####'),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => 'karyawan',
+            'role' => User::ROLE_KARYAWAN,
             'aktif' => true,
         ];
     }

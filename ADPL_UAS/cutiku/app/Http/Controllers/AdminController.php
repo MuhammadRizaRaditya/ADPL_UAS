@@ -9,14 +9,14 @@ class AdminController extends Controller
     // UC-11 / FR-05
     public function karyawan()
     {
-        return view('admin.karyawan', ['users' => User::with('divisi')->where('role', '!=', 'hrd')->orderBy('name')->get(), 'divisi' => Divisi::all()]);
+        return view('admin.karyawan', ['users' => User::with('divisi')->where('role', '!=', User::ROLE_HRD)->orderBy('name')->get(), 'divisi' => Divisi::all()]);
     }
     public function simpanKaryawan(Request $r)
     {
         $d = $r->validate(['name' => 'required', 'nik' => 'required|unique:users', 'username' => 'required|unique:users',
             'password' => 'required|min:6', 'divisi_id' => 'required|exists:divisis,id', 'tanggal_masuk' => 'required|date'],
             ['nik.unique' => 'NIK sudah dipakai.', 'username.unique' => 'Username sudah dipakai.']);
-        User::create($d + ['role' => 'karyawan']);
+        User::create($d + ['role' => User::ROLE_KARYAWAN]);
         SaldoCuti::inisialisasi(now()->year); SaldoCuti::inisialisasi(now()->year + 1);
         return back()->with('ok', 'Karyawan ditambahkan.');
     }

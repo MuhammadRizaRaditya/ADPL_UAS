@@ -31,15 +31,15 @@ class DatabaseSeeder extends Seeder
     ];
 
     private const PEOPLE = [
-        ['name' => 'Sinta Maharani', 'username' => 'hrd', 'nip' => '1001', 'role' => 'hrd', 'department' => 'HRD', 'position' => 'Admin HRD', 'manager' => null, 'tanggal_masuk' => '2019-03-01'],
-        ['name' => 'Budi Santoso', 'username' => 'budi', 'nip' => '2001', 'role' => 'atasan', 'department' => 'Teknologi', 'position' => 'Manajer', 'manager' => null, 'tanggal_masuk' => '2018-06-10'],
-        ['name' => 'Wulan Pratiwi', 'username' => 'wulan', 'nip' => '2002', 'role' => 'atasan', 'department' => 'Keuangan', 'position' => 'Manajer', 'manager' => null, 'tanggal_masuk' => '2018-09-01'],
-        ['name' => 'Andi Pratama', 'username' => 'andi', 'nip' => '3001', 'role' => 'karyawan', 'department' => 'Teknologi', 'position' => 'Staf', 'manager' => 'budi', 'tanggal_masuk' => '2024-01-01'],
-        ['name' => 'Dewi Lestari', 'username' => 'dewi', 'nip' => '3002', 'role' => 'karyawan', 'department' => 'Teknologi', 'position' => 'Staf', 'manager' => 'budi', 'tanggal_masuk' => '2022-01-03'],
-        ['name' => 'Rian Hidayat', 'username' => 'rian', 'nip' => '3003', 'role' => 'karyawan', 'department' => 'Teknologi', 'position' => 'Staf', 'manager' => 'budi', 'tanggal_masuk' => '2023-05-20'],
-        ['name' => 'Tika Anggraini', 'username' => 'tika', 'nip' => '3004', 'role' => 'karyawan', 'department' => 'Keuangan', 'position' => 'Staf', 'manager' => 'wulan', 'tanggal_masuk' => '2020-08-17'],
-        ['name' => 'Eko Saputra', 'username' => 'eko', 'nip' => '3005', 'role' => 'karyawan', 'department' => 'Keuangan', 'position' => 'Staf', 'manager' => 'wulan', 'tanggal_masuk' => '2021-02-01'],
-        ['name' => 'Sari Melati', 'username' => 'sari', 'nip' => '3006', 'role' => 'karyawan', 'department' => 'Keuangan', 'position' => 'Staf', 'manager' => 'wulan', 'tanggal_masuk' => '2023-11-06'],
+        ['name' => 'Sinta Maharani', 'username' => 'hrd', 'nip' => '1001', 'role' => User::ROLE_HRD, 'department' => 'HRD', 'position' => 'Admin HRD', 'manager' => null, 'tanggal_masuk' => '2019-03-01'],
+        ['name' => 'Budi Santoso', 'username' => 'budi', 'nip' => '2001', 'role' => User::ROLE_ATASAN, 'department' => 'Teknologi', 'position' => 'Manajer', 'manager' => null, 'tanggal_masuk' => '2018-06-10'],
+        ['name' => 'Wulan Pratiwi', 'username' => 'wulan', 'nip' => '2002', 'role' => User::ROLE_ATASAN, 'department' => 'Keuangan', 'position' => 'Manajer', 'manager' => null, 'tanggal_masuk' => '2018-09-01'],
+        ['name' => 'Andi Pratama', 'username' => 'andi', 'nip' => '3001', 'role' => User::ROLE_KARYAWAN, 'department' => 'Teknologi', 'position' => 'Staf', 'manager' => 'budi', 'tanggal_masuk' => '2024-01-01'],
+        ['name' => 'Dewi Lestari', 'username' => 'dewi', 'nip' => '3002', 'role' => User::ROLE_KARYAWAN, 'department' => 'Teknologi', 'position' => 'Staf', 'manager' => 'budi', 'tanggal_masuk' => '2022-01-03'],
+        ['name' => 'Rian Hidayat', 'username' => 'rian', 'nip' => '3003', 'role' => User::ROLE_KARYAWAN, 'department' => 'Teknologi', 'position' => 'Staf', 'manager' => 'budi', 'tanggal_masuk' => '2023-05-20'],
+        ['name' => 'Tika Anggraini', 'username' => 'tika', 'nip' => '3004', 'role' => User::ROLE_KARYAWAN, 'department' => 'Keuangan', 'position' => 'Staf', 'manager' => 'wulan', 'tanggal_masuk' => '2020-08-17'],
+        ['name' => 'Eko Saputra', 'username' => 'eko', 'nip' => '3005', 'role' => User::ROLE_KARYAWAN, 'department' => 'Keuangan', 'position' => 'Staf', 'manager' => 'wulan', 'tanggal_masuk' => '2021-02-01'],
+        ['name' => 'Sari Melati', 'username' => 'sari', 'nip' => '3006', 'role' => User::ROLE_KARYAWAN, 'department' => 'Keuangan', 'position' => 'Staf', 'manager' => 'wulan', 'tanggal_masuk' => '2023-11-06'],
     ];
 
     public function run(): void

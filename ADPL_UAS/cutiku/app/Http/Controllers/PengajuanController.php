@@ -52,7 +52,9 @@ class PengajuanController extends Controller
                 'lampiran_path' => $r->hasFile('lampiran') ? $r->file('lampiran')->store('lampiran') : null,
             ]);
             if ($j->memotong_saldo) $saldo->increment('dalam_proses', $hari);
-            $tujuan = $u->role === 'atasan' ? User::where('role', 'hrd')->get() : User::where('role', 'atasan')->where('divisi_id', $u->divisi_id)->get();
+            $tujuan = $u->role === User::ROLE_ATASAN
+                ? User::where('role', User::ROLE_HRD)->get()
+                : User::where('role', User::ROLE_ATASAN)->where('divisi_id', $u->divisi_id)->get();
             foreach ($tujuan as $t) $t->notif("Pengajuan baru dari {$u->name} ($hari hari).");
             return $p;
         });

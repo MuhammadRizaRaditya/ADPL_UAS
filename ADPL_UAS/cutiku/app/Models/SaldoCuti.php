@@ -11,7 +11,7 @@ class SaldoCuti extends Model
 
     public static function inisialisasi(int $tahun): void
     {
-        foreach (User::where('role', '!=', 'hrd')->get() as $u)
+        foreach (User::where('role', '!=', User::ROLE_HRD)->get() as $u)
             foreach (JenisCuti::where('aktif', true)->get() as $j)
                 self::firstOrCreate(['user_id' => $u->id, 'jenis_cuti_id' => $j->id, 'tahun' => $tahun], ['kuota' => $j->kuota]);
     }

@@ -26,11 +26,11 @@ class PengajuanCuti extends Model
     public static function menunggu(User $u)
     {
         $q = self::with(['user.divisi', 'jenis'])->where('user_id', '!=', $u->id)->orderBy('id');
-        if ($u->role === 'atasan')
-            return $q->where('status', 'DIAJUKAN')->whereHas('user', fn ($x) => $x->where('role', 'karyawan')->where('divisi_id', $u->divisi_id));
-        if ($u->role === 'hrd')
+        if ($u->role === User::ROLE_ATASAN)
+            return $q->where('status', 'DIAJUKAN')->whereHas('user', fn ($x) => $x->where('role', User::ROLE_KARYAWAN)->where('divisi_id', $u->divisi_id));
+        if ($u->role === User::ROLE_HRD)
             return $q->where(fn ($x) => $x->where('status', 'DISETUJUI_ATASAN')
-                ->orWhere(fn ($y) => $y->where('status', 'DIAJUKAN')->whereHas('user', fn ($z) => $z->where('role', 'atasan'))));
+                ->orWhere(fn ($y) => $y->where('status', 'DIAJUKAN')->whereHas('user', fn ($z) => $z->where('role', User::ROLE_ATASAN))));
         return $q->whereRaw('1=0');
     }
 

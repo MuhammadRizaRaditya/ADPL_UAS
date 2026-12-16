@@ -30,7 +30,9 @@ erDiagram
         string username UK
         string nik UK "nullable"
         string password
-        string role "karyawan|atasan|hrd"
+        boolean must_change_password
+        string role "KARYAWAN|ATASAN|HRD"
+        timestamp terkunci_sampai "nullable"
         bigint divisi_id FK "legacy"
         date tanggal_masuk
         boolean aktif
